@@ -33,7 +33,7 @@ export default {
 
   // Ảnh banner hiện ở cuối tin nhắn điểm danh: tên file trong thư mục public (VD 'banner.png')
   // hoặc link ảnh đầy đủ. Để trống '' nếu không dùng.
-  bannerImage: '',
+  bannerImage: 'banner.jpg',
 
   // Bố cục xếp đội: mỗi đoàn gồm bao nhiêu team, mỗi team bao nhiêu người
   groups: [
