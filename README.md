@@ -9,6 +9,7 @@ Bot Discord điểm danh bang chiến + trang web xếp đội, chạy trên **V
 1. Admin gõ `/diemdanh mo tieude:Bang chiến 20h thoigian:60` → bot đăng tin nhắn có nút **✅ Điểm danh**.
 2. Thành viên bấm **Điểm danh** (hoặc **Báo bận** nếu không đi được). Lần đầu sẽ hiện form hỏi **nickname**, **môn phái** và **vai trò mong muốn**, lần sau bấm là xong. Tên hiện ngay trong danh sách trên tin nhắn.
 3. Admin mở trang web, xem danh sách (tự làm mới vài giây/lần) và xếp vào **Đoàn 1 / Đoàn 2** (mỗi đoàn 5 team × 6 ô): bấm **📥 Lấy đội hình đợt trước** để chép đội hình tuần trước, rồi kéo thả chỉnh lại hoặc bấm **🎲 Xếp tự động** cho người mới. Mỗi team chọn được **Làn** và **Vai trò đội**; mỗi người có ô ghi chú **Kỹ năng/Skill**. Người chưa vào team nằm ở cột **Dự bị**, người báo bận hiện riêng bên dưới.
+   Tab **Demo đội hình** cho xếp thử đội hình bằng toàn bộ thành viên đã đăng ký (không cần đợt điểm danh); khi có đợt thật, bấm **📥 Lấy đội hình…** và chọn **🧪 Đội hình demo** để áp dụng. Tab **Thành viên** có bảng tổng hợp số người theo từng phái và vai trò mong muốn (bấm thẻ phái để lọc).
 4. Bấm **Gửi lên Discord** để bot đăng **ảnh** bảng xếp đội, có thể tag từng người. Nút **🖼️ Tải ảnh** để lưu ảnh về máy.
 
 ---

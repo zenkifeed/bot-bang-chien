@@ -232,6 +232,33 @@ td .mp { font-size: 12px; padding: 2px 9px; border-radius: 999px; color: color-m
 .card.busy .nick { font-weight: 500; text-decoration: line-through; text-decoration-color: #c0c4cc; }
 .busy-total { color: #b91c1c; font-weight: 600; }
 
+/* ---------- demo đội hình ---------- */
+.demo-only { display: none !important; }
+.demo-mode .demo-only { display: flex !important; }
+.demo-mode .session-only { display: none !important; }
+.demo-bar { background: #eef4ff; border-bottom: 1px solid #cfdcf5; gap: 12px; }
+.demo-title { font-weight: 800; color: #1d4ed8; }
+
+/* ---------- tổng hợp thành viên ---------- */
+.psum { padding: 0 16px 14px; }
+.psum-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.rchips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+.rchip { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.pcard {
+  text-align: left; padding: 10px 12px; border-radius: 12px; background: var(--panel); box-shadow: var(--shadow);
+  border: 1px solid var(--line); border-top: 4px solid var(--mp); display: flex; flex-direction: column; gap: 4px;
+}
+.pcard:hover { border-color: color-mix(in srgb, var(--mp) 60%, #fff); border-top-color: var(--mp); }
+.pcard.active { background: color-mix(in srgb, var(--mp) 14%, #fff); border-color: var(--mp); }
+.pcard.zero { opacity: .5; }
+.pcard-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.pname { font-weight: 700; color: color-mix(in srgb, var(--mp) 55%, #111827); }
+.ppct { font-size: 12px; color: var(--muted); }
+.pnum { font-size: 26px; font-weight: 800; line-height: 1.1; }
+.pbar { height: 5px; border-radius: 3px; background: #eef1f5; overflow: hidden; }
+.pbar span { display: block; height: 100%; background: var(--mp); }
+
 /* ---------- login / toast ---------- */
 .login { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px;
   background: radial-gradient(circle at 50% 30%, #fdf3e2, transparent 60%); }

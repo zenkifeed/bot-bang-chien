@@ -106,6 +106,21 @@ function renderSetupStatus() {
 }
 
 const sessionUrl = (id, extra = '') => `/api/session?id=${encodeURIComponent(id)}${extra}`;
+state.mode = 'session'; // 'session' = xếp đội cho đợt điểm danh · 'demo' = đội hình demo
+const isDemo = () => state.mode === 'demo';
+const curUrl = () => (isDemo() ? '/api/demo' : sessionUrl(state.cur.id));
+
+async function flushSave() {
+  if (state.saveTimer) { clearTimeout(state.saveTimer); await save(); }
+}
+
+async function loadDemo() {
+  await flushSave();
+  state.mode = 'demo';
+  setCur(await api('GET', '/api/demo'));
+  state.selected = null;
+  render();
+}
 
 async function loadSessions(preferId) {
   state.sessions = await api('GET', '/api/sessions');
@@ -139,7 +154,9 @@ function setCur(data) {
 }
 
 async function loadSession(id) {
-  if (state.saveTimer) { clearTimeout(state.saveTimer); await save(); }
+  await flushSave();
+  state.mode = 'session';
+  state.lastSessionId = id;
   setCur(await api('GET', sessionUrl(id)));
   state.selected = null;
   history.replaceState(null, '', `#${id}`);
@@ -149,13 +166,13 @@ async function loadSession(id) {
 async function reloadCurrent() {
   if (!state.cur) return;
   try {
-    const data = await api('GET', sessionUrl(state.cur.id));
+    const data = await api('GET', curUrl());
     const text = JSON.stringify(data);
     if (text === state.lastJson) return; // không đổi gì → không vẽ lại
     setCur(data);
     render();
   } catch {
-    await loadSessions();
+    if (!isDemo()) await loadSessions();
   }
 }
 
@@ -189,6 +206,8 @@ function startPolling() {
       if (state.tab === 'arrange') {
         await reloadCurrent();
         if (tick % 3 === 0) await refreshList();
+      } else if (state.tab === 'demo') {
+        if (tick % 3 === 0) await reloadCurrent();
       } else if (tick % 3 === 0) {
         await loadPlayers();
       }
@@ -248,11 +267,17 @@ $('#closeSetup').addEventListener('click', () => $('#setup').close());
 
 // ---------------------------------------------------------------- render
 function render() {
+  document.body.classList.toggle('demo-mode', isDemo());
   const has = !!state.cur;
-  $('#empty').classList.toggle('hidden', has || state.sessions.length > 0);
+  $('#empty').classList.toggle('hidden', isDemo() || has || state.sessions.length > 0);
   $('#sessionBody').classList.toggle('hidden', !has);
-  $('.session-bar').classList.toggle('hidden', !state.sessions.length);
+  $('.session-bar').classList.toggle('hidden', isDemo() || !state.sessions.length);
   if (!has) return;
+  if (isDemo()) {
+    renderStats();
+    renderBoard();
+    return;
+  }
   $('#sessionSelect').value = state.cur.id;
   renderSessionHeader();
   renderStats();
@@ -264,7 +289,7 @@ function renderSessionSelect() {
   sel.replaceChildren(...state.sessions.map((s) => h('option', { value: s.id },
     `#${s.id} · ${s.title} · ${s.count} người${s.busy ? ` · ${s.busy} bận` : ''} · ${s.status === 'open' ? '🟢 đang mở' : '🔒 đã đóng'} · ${fmtTime(s.createdAt)}`)));
   if (state.cur) sel.value = state.cur.id;
-  $('.session-bar').classList.toggle('hidden', !state.sessions.length);
+  $('.session-bar').classList.toggle('hidden', isDemo() || !state.sessions.length);
 }
 
 function renderSessionHeader() {
@@ -292,7 +317,7 @@ function renderStats() {
   }, h('i'), m.name, h('b', {}, counts[m.id] || 0)));
   const busy = (state.cur.busy || []).length;
   $('#stats').replaceChildren(
-    h('div', { class: 'total' }, h('b', {}, state.cur.attendees.length), 'người tham gia', busy ? h('span', { class: 'busy-total' }, ` · ${busy} báo bận`) : null),
+    h('div', { class: 'total' }, h('b', {}, state.cur.attendees.length), isDemo() ? 'thành viên' : 'người tham gia', busy ? h('span', { class: 'busy-total' }, ` · ${busy} báo bận`) : null),
     ...chips);
 }
 
@@ -377,7 +402,7 @@ function card(a) {
   },
     h('span', { class: 'nick' }, a.nickname),
     h('span', { class: 'mp' }, mpName(a.monPhai)),
-    h('button', { class: 'rm', title: 'Gỡ khỏi đợt điểm danh', onclick: (e) => { e.stopPropagation(); removeAttendee(a); } }, '✕'));
+    isDemo() ? null : h('button', { class: 'rm', title: 'Gỡ khỏi đợt điểm danh', onclick: (e) => { e.stopPropagation(); removeAttendee(a); } }, '✕'));
   dragSource(el, a.userId);
   el.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -564,7 +589,7 @@ async function save() {
   if (!state.cur) return;
   state.saving = true;
   try {
-    const saved = await api('PUT', sessionUrl(state.cur.id), { teams: state.cur.teams });
+    const saved = await api('PUT', curUrl(), { teams: state.cur.teams });
     if (!state.saveTimer && saved.id === state.cur.id) state.lastJson = JSON.stringify(saved);
     $('#saveState').textContent = 'Đã lưu ✓';
   } catch (err) {
@@ -619,12 +644,14 @@ async function copyText(text, msg = 'Đã copy danh sách đội') {
 // ---------------------------------------------------------------- lấy xếp đội từ đợt trước
 function openClone() {
   const others = state.sessions.filter((s) => s.id !== state.cur.id);
-  if (!others.length) return toast('Chưa có đợt điểm danh nào khác để lấy xếp đội.');
+  if (!others.length && isDemo()) return toast('Chưa có đợt điểm danh nào để lấy đội hình.');
   const idx = state.sessions.findIndex((s) => s.id === state.cur.id);
   const older = state.sessions.slice(idx + 1); // danh sách đã xếp mới → cũ
-  const preferred = (older[0] || others[0]).id;
-  $('#cloneSource').replaceChildren(...others.map((s) => h('option', { value: s.id, ...(s.id === preferred ? { selected: true } : {}) },
-    `#${s.id} · ${s.title} · ${s.count} người · ${fmtTime(s.createdAt)}`)));
+  const preferred = (older[0] || others[0])?.id || 'demo';
+  $('#cloneSource').replaceChildren(
+    isDemo() ? null : h('option', { value: 'demo', ...(preferred === 'demo' ? { selected: true } : {}) }, '🧪 Đội hình demo'),
+    ...others.map((s) => h('option', { value: s.id, ...(s.id === preferred ? { selected: true } : {}) },
+      `#${s.id} · ${s.title} · ${s.count} người · ${fmtTime(s.createdAt)}`)));
   $('#cloneReplace').checked = false;
   $('#cloneDlg').showModal();
 }
@@ -635,8 +662,8 @@ async function runClone() {
   const btn = $('#cloneGo');
   btn.disabled = true;
   try {
-    if (state.saveTimer) { clearTimeout(state.saveTimer); await save(); }
-    const src = await api('GET', sessionUrl(srcId));
+    await flushSave();
+    const src = await api('GET', srcId === 'demo' ? '/api/demo' : sessionUrl(srcId));
     const c = state.cur;
     if (replace) c.teams.forEach((t) => { t.slots = t.slots.map(empty); });
     const attending = new Set(c.attendees.map((a) => a.userId));
@@ -665,7 +692,7 @@ async function runClone() {
     $('#cloneDlg').close();
     renderBoard();
     scheduleSave();
-    toast(placed ? `Đã xếp ${placed} người theo đợt #${srcId}` : 'Đã chép team/làn/vai trò. Không có người mới để thêm.');
+    toast(placed ? `Đã xếp ${placed} người theo ${srcId === 'demo' ? 'đội hình demo' : `đợt #${srcId}`}` : 'Đã chép team/làn/vai trò. Không có người mới để thêm.');
     const list = (arr) => `${arr.slice(0, 5).join(', ')}${arr.length > 5 ? '…' : ''}`;
     const notes = [];
     if (busyOld.length) notes.push(`🙅 ${busyOld.length} người báo bận, ô của họ để trống: ${list(busyOld)}.`);
@@ -942,14 +969,49 @@ state.pickedPlayers = new Set();
 
 function visiblePlayers() {
   const q = fold($('#playerSearch').value);
-  return state.players.filter((p) => !q || fold(p.nickname).includes(q) || fold(p.username).includes(q));
+  const f = state.playerFilterMp;
+  return state.players.filter((p) => (!f || p.monPhai === f) && (!q || fold(p.nickname).includes(q) || fold(p.username).includes(q)));
+}
+
+// Tổng hợp số thành viên theo môn phái và vai trò mong muốn
+function renderPlayerSummary() {
+  const total = state.players.length;
+  const counts = {};
+  const roles = {};
+  for (const p of state.players) {
+    counts[p.monPhai] = (counts[p.monPhai] || 0) + 1;
+    roles[p.role || ''] = (roles[p.role || ''] || 0) + 1;
+  }
+  const max = Math.max(1, ...Object.values(counts));
+  const cards = state.meta.monPhai.map((m) => {
+    const n = counts[m.id] || 0;
+    const pct = total ? Math.round((n / total) * 100) : 0;
+    return h('button', {
+      class: `pcard${state.playerFilterMp === m.id ? ' active' : ''}${n ? '' : ' zero'}`,
+      style: `--mp:${m.color}`,
+      title: state.playerFilterMp === m.id ? 'Bấm để bỏ lọc' : `Lọc thành viên ${m.name}`,
+      onclick: () => { state.playerFilterMp = state.playerFilterMp === m.id ? null : m.id; renderPlayers(); },
+    },
+      h('div', { class: 'pcard-top' }, h('span', { class: 'pname' }, m.name), h('span', { class: 'ppct' }, `${pct}%`)),
+      h('div', { class: 'pnum' }, n),
+      h('div', { class: 'pbar' }, h('span', { style: `width:${(n / max) * 100}%` })));
+  });
+  const roleChips = [...(state.meta.playerRoles || []), ''].filter((r) => r || roles['']).map((r) =>
+    h('span', { class: 'rchip' }, h('b', {}, roles[r] || 0), ` ${r || 'Chưa chọn'}`));
+  $('#playerSummary').replaceChildren(
+    h('div', { class: 'psum-head' },
+      h('span', {}, h('b', {}, total), ' thành viên · ', h('b', {}, Object.keys(counts).filter((k) => counts[k]).length), ` / ${state.meta.monPhai.length} phái`),
+      h('span', { class: 'rchips' }, h('span', { class: 'muted' }, 'Vai trò mong muốn:'), ...roleChips)),
+    h('div', { class: 'pgrid' }, cards));
 }
 
 function renderPlayers() {
+  renderPlayerSummary();
   const rows = visiblePlayers();
   const picked = state.pickedPlayers;
   for (const id of [...picked]) if (!state.players.some((p) => p.userId === id)) picked.delete(id);
-  $('#playerCount').textContent = `${rows.length} / ${state.players.length} thành viên đã đăng ký`;
+  const f = state.playerFilterMp ? ` · đang lọc ${mpName(state.playerFilterMp)}` : '';
+  $('#playerCount').textContent = `${rows.length} / ${state.players.length} thành viên đã đăng ký${f}`;
   $('#playerRows').replaceChildren(...rows.map((p, i) => h('tr', { class: picked.has(p.userId) ? 'picked' : '' },
     h('td', { class: 'chk-col' }, h('input', {
       type: 'checkbox', ...(picked.has(p.userId) ? { checked: true } : {}),
@@ -986,12 +1048,19 @@ async function deletePlayers(list) {
 }
 
 // ---------------------------------------------------------------- sự kiện nút
-document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', async () => {
+  if (state.tab === b.dataset.tab) return;
+  await flushSave();
   state.tab = b.dataset.tab;
+  state.selected = null;
   document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('active', x === b));
-  $('#tab-arrange').classList.toggle('hidden', state.tab !== 'arrange');
+  $('#tab-arrange').classList.toggle('hidden', state.tab === 'players');
   $('#tab-players').classList.toggle('hidden', state.tab !== 'players');
-  if (state.tab === 'players') loadPlayers();
+  try {
+    if (state.tab === 'players') await loadPlayers();
+    else if (state.tab === 'demo') await loadDemo();
+    else { state.mode = 'session'; state.cur = null; await loadSessions(state.lastSessionId); }
+  } catch (err) { toast(err.message, true); }
 }));
 
 $('#sessionSelect').addEventListener('change', (e) => loadSession(e.target.value));

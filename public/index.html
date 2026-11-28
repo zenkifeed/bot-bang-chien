@@ -24,6 +24,7 @@
       <div class="brand">⚔️ Bang Chiến</div>
       <nav class="tabs">
         <button data-tab="arrange" class="active">Xếp đội</button>
+        <button data-tab="demo">Demo đội hình</button>
         <button data-tab="players">Thành viên</button>
       </nav>
       <div class="spacer"></div>
@@ -33,6 +34,10 @@
     </header>
 
     <section id="tab-arrange">
+      <div class="bar demo-bar demo-only">
+        <span class="demo-title">🧪 Đội hình demo</span>
+        <span class="muted small-text">Xếp thử bằng toàn bộ thành viên đã đăng ký — không ảnh hưởng đợt điểm danh nào. Ở tab Xếp đội, bấm “Lấy đội hình…” và chọn “Đội hình demo” để áp dụng.</span>
+      </div>
       <div class="bar session-bar">
         <select id="sessionSelect"></select>
         <span id="sessionStatus" class="pill"></span>
@@ -53,8 +58,8 @@
           <span id="saveState" class="muted small-text"></span>
           <button id="copyText" title="Copy danh sách dạng chữ">📋 Copy</button>
           <button id="downloadImage" title="Tải ảnh bảng xếp đội về máy">🖼️ Tải ảnh</button>
-          <label class="chk" title="Ping các thành viên đã được xếp đội"><input type="checkbox" id="mention"> Tag</label>
-          <button id="postDiscord" class="primary">Gửi lên Discord</button>
+          <label class="chk session-only" title="Ping các thành viên đã được xếp đội"><input type="checkbox" id="mention"> Tag</label>
+          <button id="postDiscord" class="primary session-only">Gửi lên Discord</button>
         </div>
         <div class="hint">Kéo thẻ từ cột Dự bị thả vào ô của team · Kéo ⠿ giữa các ô để đổi chỗ · Hoặc chọn tên trong ô · Kéo về cột Dự bị để gỡ khỏi team · Bấm chip môn phái để lọc</div>
 
@@ -78,6 +83,7 @@
         <div class="spacer"></div>
         <button id="deletePlayers" class="danger hidden">🗑 Xóa đã chọn</button>
       </div>
+      <div id="playerSummary" class="psum"></div>
       <div class="table-wrap">
         <table>
           <thead><tr><th class="chk-col"><input type="checkbox" id="selectAllPlayers" title="Chọn tất cả"></th><th>#</th><th>Nickname</th><th>Môn phái</th><th>Vai trò mong muốn</th><th>Discord</th><th>Cập nhật</th><th></th></tr></thead>
