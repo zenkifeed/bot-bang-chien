@@ -46,6 +46,7 @@
 
         <div class="bar tools">
           <input id="search" type="search" placeholder="🔍 Tìm nickname…">
+          <button id="cloneTeams" title="Lấy đội hình (team, làn, vai trò, vị trí từng người) từ một đợt trước">📥 Lấy đội hình đợt trước</button>
           <button id="autoBalance" title="Xếp người chưa có chỗ vào các ô trống, chia đều môn phái">🎲 Xếp tự động</button>
           <button id="resetTeams" class="ghost">Gỡ hết</button>
           <div class="spacer"></div>
@@ -92,6 +93,24 @@
       <button id="closeSetup" class="icon" title="Đóng">✕</button>
     </div>
     <div id="setupBody"></div>
+  </dialog>
+
+  <dialog id="cloneDlg" class="setup">
+    <div class="setup-head">
+      <h2>📥 Lấy đội hình đợt trước</h2>
+      <button class="icon" onclick="this.closest('dialog').close()" title="Đóng">✕</button>
+    </div>
+    <div id="cloneBody">
+      <label class="field">Lấy từ đợt
+        <select id="cloneSource"></select>
+      </label>
+      <p class="muted small-text">Chép tên team, làn, vai trò và vị trí của từng người sang đợt này. Chỉ những người <b>đã điểm danh đợt này</b> mới được xếp vào; ai chưa điểm danh thì ô của họ để trống — khi họ điểm danh xong, bấm lại nút này để tự thêm vào (những người đã xếp sẽ giữ nguyên).</p>
+      <label class="chk"><input type="checkbox" id="cloneReplace"> Xóa cách xếp hiện tại trước khi lấy</label>
+      <div class="dlg-actions">
+        <button id="cloneCancel" class="ghost">Hủy</button>
+        <button id="cloneGo" class="primary">Lấy đội hình</button>
+      </div>
+    </div>
   </dialog>
 
   <div id="toast" class="toast"></div>

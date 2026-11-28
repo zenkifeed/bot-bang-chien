@@ -262,7 +262,7 @@ function render() {
 function renderSessionSelect() {
   const sel = $('#sessionSelect');
   sel.replaceChildren(...state.sessions.map((s) => h('option', { value: s.id },
-    `#${s.id} · ${s.title} · ${s.count} người · ${s.status === 'open' ? '🟢 đang mở' : '🔒 đã đóng'} · ${fmtTime(s.createdAt)}`)));
+    `#${s.id} · ${s.title} · ${s.count} người${s.busy ? ` · ${s.busy} bận` : ''} · ${s.status === 'open' ? '🟢 đang mở' : '🔒 đã đóng'} · ${fmtTime(s.createdAt)}`)));
   if (state.cur) sel.value = state.cur.id;
   $('.session-bar').classList.toggle('hidden', !state.sessions.length);
 }
@@ -285,7 +285,10 @@ function renderStats() {
     title: m.he ? `Hệ ${m.he}` : null,
     onclick: () => { state.filterMp = state.filterMp === m.id ? null : m.id; renderStats(); renderBoard(); },
   }, h('i'), m.name, h('b', {}, counts[m.id] || 0)));
-  $('#stats').replaceChildren(h('div', { class: 'total' }, h('b', {}, state.cur.attendees.length), 'người điểm danh'), ...chips);
+  const busy = (state.cur.busy || []).length;
+  $('#stats').replaceChildren(
+    h('div', { class: 'total' }, h('b', {}, state.cur.attendees.length), 'người tham gia', busy ? h('span', { class: 'busy-total' }, ` · ${busy} báo bận`) : null),
+    ...chips);
 }
 
 function renderBoard() {
@@ -334,6 +337,17 @@ function poolColumn(pool) {
     mixBar(pool),
     h('div', { class: 'list' }, pool.length ? pool.map(card)
       : h('div', { class: 'placeholder' }, state.cur.attendees.length ? 'Không có ai dự bị' : 'Chưa có ai điểm danh')));
+  const busy = (state.cur.busy || []).slice().sort(byMp);
+  if (busy.length) {
+    col.append(
+      h('div', { class: 'col-head busy-head' }, h('span', { class: 'col-title' }, '🙅 Báo bận'), h('span', { class: 'count' }, busy.length)),
+      h('div', { class: 'list' }, busy.map((a) => h('div', {
+        class: 'card busy', style: `--mp:${mpColor(a.monPhai)}`, title: `${a.nickname} báo bận lúc ${fmtTime(a.at)}`,
+      },
+        h('span', { class: 'nick' }, a.nickname),
+        h('span', { class: 'mp' }, mpName(a.monPhai)),
+        h('button', { class: 'rm', title: 'Gỡ khỏi đợt điểm danh', onclick: (e) => { e.stopPropagation(); removeAttendee(a); } }, '✕')))));
+  }
   dropTarget(col, (uid) => unassign(uid));
   col.addEventListener('click', (e) => {
     if (state.selected && !e.target.closest('.card, input, button, select')) unassign(state.selected);
@@ -569,6 +583,8 @@ function teamsText() {
   const assigned = new Set(c.teams.flatMap(teamMembers));
   const left = c.attendees.filter((a) => !assigned.has(a.userId)).sort(byMp);
   if (left.length) out.push('', `Dự bị (${left.length}): ${left.map((a) => `${a.nickname} (${mpName(a.monPhai)})`).join(', ')}`);
+  const busy = (c.busy || []).slice().sort(byMp);
+  if (busy.length) out.push('', `Báo bận (${busy.length}): ${busy.map((a) => `${a.nickname} (${mpName(a.monPhai)})`).join(', ')}`);
   return out.join('\n');
 }
 
@@ -584,6 +600,60 @@ async function copyText(text, msg = 'Đã copy danh sách đội') {
     ta.remove();
   }
   toast(msg);
+}
+
+// ---------------------------------------------------------------- lấy xếp đội từ đợt trước
+function openClone() {
+  const others = state.sessions.filter((s) => s.id !== state.cur.id);
+  if (!others.length) return toast('Chưa có đợt điểm danh nào khác để lấy xếp đội.');
+  const idx = state.sessions.findIndex((s) => s.id === state.cur.id);
+  const older = state.sessions.slice(idx + 1); // danh sách đã xếp mới → cũ
+  const preferred = (older[0] || others[0]).id;
+  $('#cloneSource').replaceChildren(...others.map((s) => h('option', { value: s.id, ...(s.id === preferred ? { selected: true } : {}) },
+    `#${s.id} · ${s.title} · ${s.count} người · ${fmtTime(s.createdAt)}`)));
+  $('#cloneReplace').checked = false;
+  $('#cloneDlg').showModal();
+}
+
+async function runClone() {
+  const srcId = $('#cloneSource').value;
+  const replace = $('#cloneReplace').checked;
+  const btn = $('#cloneGo');
+  btn.disabled = true;
+  try {
+    if (state.saveTimer) { clearTimeout(state.saveTimer); await save(); }
+    const src = await api('GET', sessionUrl(srcId));
+    const c = state.cur;
+    if (replace) c.teams.forEach((t) => { t.slots = t.slots.map(empty); });
+    const attending = new Set(c.attendees.map((a) => a.userId));
+    const placedNow = new Set(c.teams.flatMap(teamMembers));
+    let placed = 0;
+    const missing = [];
+    const srcNames = new Map([...src.attendees, ...(src.busy || [])].map((a) => [a.userId, a.nickname]));
+    for (const st of src.teams) {
+      const t = c.teams.find((x) => x.id === st.id) || c.teams.find((x) => x.group === st.group && x.name === st.name);
+      if (!t) continue;
+      t.name = st.name; t.lane = st.lane; t.role = st.role;
+      st.slots.forEach((ss, si) => {
+        if (!ss.userId) return;
+        if (!attending.has(ss.userId)) { missing.push(srcNames.get(ss.userId) || '?'); return; }
+        if (placedNow.has(ss.userId)) return;
+        const at = si < t.slots.length && !t.slots[si].userId ? si : t.slots.findIndex((x) => !x.userId);
+        if (at < 0) return;
+        t.slots[at] = { userId: ss.userId, note: ss.note || '', ready: false };
+        placedNow.add(ss.userId);
+        placed++;
+      });
+    }
+    $('#cloneDlg').close();
+    renderBoard();
+    scheduleSave();
+    toast(placed ? `Đã xếp ${placed} người theo đợt #${srcId}` : 'Đã chép team/làn/vai trò. Không có người mới để thêm.');
+    if (missing.length) {
+      setTimeout(() => toast(`${missing.length} người của đội hình cũ chưa điểm danh (${missing.slice(0, 5).join(', ')}${missing.length > 5 ? '…' : ''}). Khi họ điểm danh, bấm lại nút này để tự thêm vào.`), 2700);
+    }
+  } catch (err) { toast(err.message, true); }
+  finally { btn.disabled = false; }
 }
 
 // ---------------------------------------------------------------- ảnh xếp đội (vẽ bằng canvas)
@@ -655,7 +725,9 @@ async function renderTeamsImage() {
   ctx.font = `14px ${IMG_FONT}`;
   const leftText = left.map((a) => `${a.nickname} (${mpName(a.monPhai)})`).join(' · ');
   const leftLines = left.length ? wrapText(ctx, leftText, W - PAD * 2) : [];
-  const FOOT = (left.length ? 34 + leftLines.length * 22 : 0) + 44;
+  const busyList = (c.busy || []).slice().sort(byMp);
+  const busyLines = busyList.length ? wrapText(ctx, busyList.map((a) => `${a.nickname} (${mpName(a.monPhai)})`).join(' · '), W - PAD * 2) : [];
+  const FOOT = (left.length ? 34 + leftLines.length * 22 : 0) + (busyList.length ? 34 + busyLines.length * 22 : 0) + 44;
   const H = HEADER + groups.reduce((n, x) => n + GROUP_HEAD + Math.ceil(x.teams.length / COLS) * (CARD_H + GAP), 0) + FOOT;
 
   canvas.width = Math.round(W * S);
@@ -681,7 +753,7 @@ async function renderTeamsImage() {
   ctx.font = `15px ${IMG_FONT}`;
   ctx.fillStyle = '#6b7385';
   const stamp = new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
-  const sub = `${c.attendees.length} người điểm danh · ${assigned.size} đã xếp · ${stamp}`;
+  const sub = `${c.attendees.length} người tham gia · ${assigned.size} đã xếp${(c.busy || []).length ? ` · ${c.busy.length} báo bận` : ''} · ${stamp}`;
   ctx.fillText(sub, W - PAD - ctx.measureText(sub).width, 54);
 
   // chú thích màu phái
@@ -810,6 +882,15 @@ async function renderTeamsImage() {
     leftLines.forEach((line, i) => ctx.fillText(line, PAD, y + 46 + i * 22));
     y += 34 + leftLines.length * 22;
   }
+  if (busyList.length) {
+    ctx.font = `700 15px ${IMG_FONT}`;
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillText(`Báo bận (${busyList.length})`, PAD, y + 22);
+    ctx.font = `14px ${IMG_FONT}`;
+    ctx.fillStyle = '#5b6474';
+    busyLines.forEach((line, i) => ctx.fillText(line, PAD, y + 46 + i * 22));
+    y += 34 + busyLines.length * 22;
+  }
   ctx.font = `12px ${IMG_FONT}`;
   ctx.fillStyle = '#a0a7b4';
   const brand = 'Bang Chiến · bảng xếp đội';
@@ -910,6 +991,9 @@ $('#resetTeams').addEventListener('click', () => {
 });
 $('#copyText').addEventListener('click', () => copyText(teamsText()));
 $('#downloadImage').addEventListener('click', downloadImage);
+$('#cloneTeams').addEventListener('click', openClone);
+$('#cloneGo').addEventListener('click', runClone);
+$('#cloneCancel').addEventListener('click', () => $('#cloneDlg').close());
 
 $('#postDiscord').addEventListener('click', async () => {
   const mention = $('#mention').checked;

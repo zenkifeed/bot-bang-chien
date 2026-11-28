@@ -7,9 +7,9 @@ Bot Discord điểm danh bang chiến + trang web xếp đội, chạy trên **V
 **Luồng sử dụng**
 
 1. Admin gõ `/diemdanh mo tieude:Bang chiến 20h thoigian:60` → bot đăng tin nhắn có nút **✅ Điểm danh**.
-2. Thành viên bấm **Điểm danh**. Lần đầu sẽ hiện form hỏi **nickname** + **môn phái**, lần sau bấm là xong. Tên hiện ngay trong danh sách trên tin nhắn.
-3. Admin mở trang web, xem danh sách (tự làm mới vài giây/lần) và xếp vào **Đoàn 1 / Đoàn 2** (mỗi đoàn 5 team × 6 ô): kéo thả, chọn tên trong ô, hoặc bấm **🎲 Xếp tự động**. Mỗi team chọn được **Làn** và **Vai trò đội**; mỗi người có ô ✓ xác nhận và ô ghi chú **Kỹ năng/Skill**.
-4. Bấm **Gửi lên Discord** để bot đăng kết quả xếp đội, có thể tag từng người.
+2. Thành viên bấm **Điểm danh** (hoặc **Báo bận** nếu không đi được). Lần đầu sẽ hiện form hỏi **nickname** + **môn phái**, lần sau bấm là xong. Tên hiện ngay trong danh sách trên tin nhắn.
+3. Admin mở trang web, xem danh sách (tự làm mới vài giây/lần) và xếp vào **Đoàn 1 / Đoàn 2** (mỗi đoàn 5 team × 6 ô): bấm **📥 Lấy đội hình đợt trước** để chép đội hình tuần trước, rồi kéo thả chỉnh lại hoặc bấm **🎲 Xếp tự động** cho người mới. Mỗi team chọn được **Làn** và **Vai trò đội**; mỗi người có ô ghi chú **Kỹ năng/Skill**. Người chưa vào team nằm ở cột **Dự bị**, người báo bận hiện riêng bên dưới.
+4. Bấm **Gửi lên Discord** để bot đăng **ảnh** bảng xếp đội, có thể tag từng người. Nút **🖼️ Tải ảnh** để lưu ảnh về máy.
 
 ---
 
@@ -78,9 +78,12 @@ Bot Discord điểm danh bang chiến + trang web xếp đội, chạy trên **V
 | `/diemdanh dong` | Admin | Đóng đợt đang mở gần nhất |
 | `/diemdanh web` | Admin | Lấy link trang xếp đội |
 
-Nút trên tin nhắn: **Điểm danh**, **Hủy**, **Sửa thông tin**, **Đóng** (chỉ admin hoặc người mở đợt).
+Nút trên tin nhắn: **✅ Điểm danh**, **🙅 Báo bận**, **Hủy**, **✏️ Sửa thông tin**. Không có nút Đóng trên tin nhắn — admin đóng bằng `/diemdanh dong` hoặc trên web.
 
-**Ai là admin?** Mặc định người có quyền *Manage Server*. Muốn cho role khác (Bang chủ, Phó bang) dùng `/diemdanh`: *Server Settings → Integrations → chọn bot → /diemdanh → Add Roles or Members*. Muốn role đó bấm được nút **Đóng** thì thêm biến `ADMIN_ROLE_ID` trên Vercel rồi Redeploy.
+**Ai là admin?**
+- Nên đặt biến **`ADMIN_ROLE_ID`** trên Vercel (ID của role Bang chủ/Phó bang; bật Developer Mode → Server Settings → Roles → chuột phải role → Copy Role ID) rồi Redeploy. Khi đó **chỉ người có role này** dùng được `/diemdanh`, kể cả khi server cấp quyền rộng cho mọi người.
+- Không đặt thì mặc định là người có quyền *Administrator* hoặc *Manage Server*.
+- Muốn lệnh `/diemdanh` chỉ hiện với role admin: *Server Settings → Integrations → chọn bot → /diemdanh → thêm role, bỏ @everyone*.
 
 ## Sửa đổi sau này
 

@@ -48,7 +48,8 @@ async function seed() {
   });
   let next = 0;
   for (; next < 52; next++) await store.checkIn(live.id, uid(next));
-  setInterval(() => { if (next < names.length) store.checkIn(live.id, uid(next++)); }, 5000);
+  for (let i = names.length - 3; i < names.length; i++) await store.setAttendance(live.id, uid(i), 'busy'); // vài người báo bận
+  setInterval(() => { if (next < names.length - 3) store.checkIn(live.id, uid(next++)); }, 5000);
 }
 
 // ---------------------------------------------------------------- mô phỏng Vercel

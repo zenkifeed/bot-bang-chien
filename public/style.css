@@ -212,6 +212,15 @@ td .mp { font-size: 12px; padding: 2px 9px; border-radius: 999px; color: color-m
 .copy-row { display: flex; gap: 8px; align-items: center; }
 .copy-row code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; padding: 8px 10px; }
 
+#cloneBody { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
+#cloneBody p { margin: 0; line-height: 1.5; }
+.field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 13px; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.busy-head { margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.card.busy { cursor: default; opacity: .75; background: #f6f6f8; border-left-style: dashed; }
+.card.busy .nick { font-weight: 500; text-decoration: line-through; text-decoration-color: #c0c4cc; }
+.busy-total { color: #b91c1c; font-weight: 600; }
+
 /* ---------- login / toast ---------- */
 .login { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px;
   background: radial-gradient(circle at 50% 30%, #fdf3e2, transparent 60%); }
