@@ -21,8 +21,16 @@ export default {
     { id: 'cuulinh',   name: 'Cửu Linh',   color: '#ec4899' },
   ],
 
-  // Số đội tạo sẵn khi mở một đợt điểm danh mới
-  defaultTeamCount: 2,
+  // Bố cục xếp đội: mỗi đoàn gồm bao nhiêu team, mỗi team bao nhiêu người
+  groups: [
+    { name: 'Đoàn 1', teams: 5 },
+    { name: 'Đoàn 2', teams: 5 },
+  ],
+  teamSize: 6,
+
+  // Lựa chọn cho ô "Làn?" và "Vai trò đội" trên mỗi team — sửa tùy ý theo chiến thuật của bang
+  lanes: ['Mid', 'Top', 'Bot'],
+  teamRoles: ['Def', 'Push', 'Mid', 'Flex'],
 
   // Độ dài tối đa của nickname
   maxNicknameLength: 32,

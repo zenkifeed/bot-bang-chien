@@ -8,7 +8,7 @@ Bot Discord điểm danh bang chiến + trang web xếp đội, chạy trên **V
 
 1. Admin gõ `/diemdanh mo tieude:Bang chiến 20h thoigian:60` → bot đăng tin nhắn có nút **✅ Điểm danh**.
 2. Thành viên bấm **Điểm danh**. Lần đầu sẽ hiện form hỏi **nickname** + **môn phái**, lần sau bấm là xong. Tên hiện ngay trong danh sách trên tin nhắn.
-3. Admin mở trang web, xem danh sách (tự làm mới vài giây/lần), kéo thả xếp đội hoặc bấm **🎲 Chia tự động**.
+3. Admin mở trang web, xem danh sách (tự làm mới vài giây/lần) và xếp vào **Đoàn 1 / Đoàn 2** (mỗi đoàn 5 team × 6 ô): kéo thả, chọn tên trong ô, hoặc bấm **🎲 Xếp tự động**. Mỗi team chọn được **Làn** và **Vai trò đội**; mỗi người có ô ✓ xác nhận và ô ghi chú **Kỹ năng/Skill**.
 4. Bấm **Gửi lên Discord** để bot đăng kết quả xếp đội, có thể tag từng người.
 
 ---
@@ -85,6 +85,7 @@ Nút trên tin nhắn: **Điểm danh**, **Hủy**, **Sửa thông tin**, **Đó
 ## Sửa đổi sau này
 
 - **Sửa code / môn phái:** mở file trên GitHub (VD `config.js`) → bấm ✏️ → sửa → **Commit changes**. Vercel tự deploy lại sau khoảng 1 phút.
+- **Đổi số đoàn / số team / số người mỗi team, danh sách Làn và Vai trò đội:** sửa phần `groups`, `teamSize`, `lanes`, `teamRoles` trong `config.js`. Áp dụng cho các đợt điểm danh mở sau đó.
 - **Đổi danh sách môn phái:** sửa `config.js` như trên, đợi deploy xong rồi vào web → ⚙️ Cài đặt → **Đăng ký lại lệnh Discord** để lệnh `/dangky` cập nhật. Không đổi `id` của phái đã có người đăng ký.
 - **Đổi mật khẩu / biến:** Vercel → Settings → Environment Variables → sửa → Redeploy.
 
@@ -94,6 +95,11 @@ Nút trên tin nhắn: **Điểm danh**, **Hủy**, **Sửa thông tin**, **Đó
 - Trang web tự làm mới mỗi 4 giây (không phải tức thì như bản chạy máy riêng).
 - Đợt có hẹn giờ tự đóng sẽ được đóng ngay khi có người bấm nút hoặc mở trang web sau thời điểm đó.
 - Gói Hobby của Vercel chỉ dành cho mục đích cá nhân, phi thương mại — bot cho bang là hợp lệ.
+
+## Cập nhật lên bản mới
+
+Khi nhận bản code mới: vào repo trên GitHub → **Add file → Upload files** → kéo thả toàn bộ file/thư mục của bản mới vào (file trùng tên sẽ được thay) → **Commit changes**. Vercel tự deploy lại sau khoảng 1 phút. Dữ liệu trong database giữ nguyên.
+> Nếu bạn đã tự sửa `config.js` trên GitHub thì đừng kéo đè file đó (hoặc sửa lại sau khi kéo).
 
 ## Chạy thử trên máy (không bắt buộc)
 
@@ -112,6 +118,7 @@ api/*.js             API cho trang web (đăng nhập, đợt điểm danh, xế
 lib/bot.js           xử lý lệnh, nút, form
 lib/discord.js       gọi Discord, dựng tin nhắn, kiểm tra chữ ký
 lib/store.js         đọc/ghi database
+lib/teams.js         cấu trúc Đoàn → Team → ô
 lib/db.js            kết nối Neon Postgres
 public/              giao diện web
 dev/server.js        chạy thử trên máy

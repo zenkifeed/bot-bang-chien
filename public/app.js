@@ -161,7 +161,8 @@ async function reloadCurrent() {
 
 // Không tải lại khi đang lưu, đang kéo thả hoặc đang gõ tên đội, tránh mất thao tác
 function busy() {
-  const typing = document.activeElement?.classList.contains('team-name');
+  const el = document.activeElement;
+  const typing = el && el.closest?.('.board') && ['INPUT', 'SELECT'].includes(el.tagName);
   return state.saving || state.saveTimer || state.dragging || typing;
 }
 
@@ -171,7 +172,7 @@ function requestReload() {
 }
 
 document.addEventListener('focusout', (e) => {
-  if (e.target.classList?.contains('team-name') && state.reloadPending && !state.saveTimer) {
+  if (e.target.closest?.('.board') && state.reloadPending && !state.saveTimer) {
     state.reloadPending = false;
     setTimeout(reloadCurrent, 50);
   }
@@ -290,44 +291,72 @@ function renderStats() {
 function renderBoard() {
   const c = state.cur;
   const byId = new Map(c.attendees.map((a) => [a.userId, a]));
-  const assigned = new Set(c.teams.flatMap((t) => t.members));
+  const assigned = new Set(c.teams.flatMap(teamMembers));
   const pool = c.attendees.filter((a) => !assigned.has(a.userId)).sort(byMp);
-  $('#pool').replaceChildren(column(null, pool));
-  $('#teams').replaceChildren(...c.teams.map((t) => column(t, t.members.map((id) => byId.get(id)).filter(Boolean).sort(byMp))));
+  $('#pool').replaceChildren(poolColumn(pool));
+  $('#teams').replaceChildren(...state.meta.groups.map((g, gi) => groupSection(g, gi, byId, pool)));
 }
 
-function column(team, members) {
-  const teamId = team ? team.id : null;
-  const head = team
-    ? h('div', { class: 'col-head' },
-        h('input', {
-          class: 'team-name', value: team.name, maxlength: 50, title: 'Bấm để đổi tên đội',
-          onchange: (e) => { team.name = e.target.value.trim() || team.name; scheduleSave(); },
-          onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); },
-        }),
-        h('span', { class: 'count' }, members.length),
-        h('button', { class: 'icon', title: 'Xóa đội', onclick: (e) => { e.stopPropagation(); removeTeam(team); } }, '✕'))
-    : h('div', { class: 'col-head' },
-        h('span', { class: 'col-title' }, 'Chưa xếp đội'),
-        h('span', { class: 'count' }, members.length));
+const teamMembers = (t) => t.slots.map((s) => s.userId).filter(Boolean);
+const isDim = (a) => {
+  const q = fold(state.search);
+  return (state.filterMp && a.monPhai !== state.filterMp) || (q && !fold(a.nickname).includes(q));
+};
 
-  const list = h('div', { class: 'list' },
-    members.length ? members.map(card)
-      : h('div', { class: 'placeholder' }, team ? 'Kéo thành viên vào đây' : (state.cur.attendees.length ? 'Đã xếp hết 🎉' : 'Chưa có ai điểm danh')));
-
-  const col = h('div', { class: `col${team ? '' : ' pool-col'}${state.selected ? ' target' : ''}` }, head, mixBar(members), list);
-  col.addEventListener('dragover', (e) => { e.preventDefault(); col.classList.add('over'); });
-  col.addEventListener('dragleave', (e) => { if (!col.contains(e.relatedTarget)) col.classList.remove('over'); });
-  col.addEventListener('drop', (e) => {
-    e.preventDefault();
-    col.classList.remove('over');
-    const uid = e.dataTransfer.getData('text/plain');
-    if (uid) moveMember(uid, teamId);
+// ---- kéo thả: dữ liệu mang theo là userId
+function dragSource(el, uid) {
+  el.draggable = true;
+  el.addEventListener('dragstart', (e) => {
+    e.dataTransfer.setData('text/plain', uid);
+    e.dataTransfer.effectAllowed = 'move';
+    el.classList.add('dragging');
+    state.dragging = true;
   });
+  el.addEventListener('dragend', () => { el.classList.remove('dragging'); state.dragging = false; });
+}
+
+function dropTarget(el, onDrop) {
+  el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('over'); });
+  el.addEventListener('dragleave', (e) => { if (!el.contains(e.relatedTarget)) el.classList.remove('over'); });
+  el.addEventListener('drop', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    el.classList.remove('over');
+    const uid = e.dataTransfer.getData('text/plain');
+    if (uid) onDrop(uid);
+  });
+}
+
+// ---- cột "Chưa xếp"
+function poolColumn(pool) {
+  const col = h('div', { class: `col pool-col${state.selected ? ' target' : ''}` },
+    h('div', { class: 'col-head' }, h('span', { class: 'col-title' }, 'Chưa xếp'), h('span', { class: 'count' }, pool.length)),
+    mixBar(pool),
+    h('div', { class: 'list' }, pool.length ? pool.map(card)
+      : h('div', { class: 'placeholder' }, state.cur.attendees.length ? 'Đã xếp hết 🎉' : 'Chưa có ai điểm danh')));
+  dropTarget(col, (uid) => unassign(uid));
   col.addEventListener('click', (e) => {
-    if (state.selected && !e.target.closest('.card, input, button')) moveMember(state.selected, teamId);
+    if (state.selected && !e.target.closest('.card, input, button, select')) unassign(state.selected);
   });
   return col;
+}
+
+function card(a) {
+  const el = h('div', {
+    class: `card${state.selected === a.userId ? ' selected' : ''}${isDim(a) ? ' dim' : ''}`,
+    style: `--mp:${mpColor(a.monPhai)}`,
+    title: `${a.nickname}${a.username ? ` · @${a.username}` : ''} · điểm danh lúc ${fmtTime(a.at)}`,
+  },
+    h('span', { class: 'nick' }, a.nickname),
+    h('span', { class: 'mp' }, mpName(a.monPhai)),
+    h('button', { class: 'rm', title: 'Gỡ khỏi đợt điểm danh', onclick: (e) => { e.stopPropagation(); removeAttendee(a); } }, '✕'));
+  dragSource(el, a.userId);
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    state.selected = state.selected === a.userId ? null : a.userId;
+    renderBoard();
+  });
+  return el;
 }
 
 function mixBar(members) {
@@ -337,51 +366,120 @@ function mixBar(members) {
     h('span', { style: `flex:${n};background:${mpColor(mp)}`, title: `${mpName(mp)}: ${n}` })));
 }
 
-function card(a) {
-  const q = fold(state.search);
-  const dim = (state.filterMp && a.monPhai !== state.filterMp) || (q && !fold(a.nickname).includes(q));
-  const el = h('div', {
-    class: `card${state.selected === a.userId ? ' selected' : ''}${dim ? ' dim' : ''}`,
-    draggable: 'true',
-    style: `--mp:${mpColor(a.monPhai)}`,
-    title: `${a.nickname}${a.username ? ` · @${a.username}` : ''} · điểm danh lúc ${fmtTime(a.at)}`,
+// ---- khung Đoàn
+function groupSection(g, gi, byId, pool) {
+  const teams = state.cur.teams.filter((t) => t.group === gi);
+  const total = teams.reduce((n, t) => n + teamMembers(t).length, 0);
+  const cap = teams.reduce((n, t) => n + t.slots.length, 0);
+  return h('section', { class: 'group' },
+    h('div', { class: 'group-head' }, h('span', { class: 'group-name' }, g.name.toUpperCase()), h('span', { class: 'group-line' }), h('span', { class: 'count' }, `${total}/${cap}`)),
+    h('div', { class: 'group-grid' }, teams.map((t) => teamCard(t, byId, pool))));
+}
+
+function pickSelect(value, placeholder, options, onChange, cls) {
+  return h('select', { class: `${cls}${value ? ' chosen' : ''}`, onchange: (e) => onChange(e.target.value) },
+    h('option', { value: '' }, placeholder),
+    options.map((o) => h('option', { value: o, ...(o === value ? { selected: true } : {}) }, o)),
+    value && !options.includes(value) ? h('option', { value, selected: true }, value) : null);
+}
+
+function teamCard(t, byId, pool) {
+  const members = teamMembers(t).map((id) => byId.get(id)).filter(Boolean);
+  return h('div', { class: 'team' },
+    h('div', { class: 'team-head' },
+      h('input', {
+        class: 'team-name', value: t.name, maxlength: 40, title: 'Bấm để đổi tên team',
+        onchange: (e) => { t.name = e.target.value.trim() || t.name; scheduleSave(); },
+        onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); },
+      }),
+      pickSelect(t.lane, 'Làn?', state.meta.lanes, (v) => { t.lane = v; scheduleSave(); renderBoard(); }, 'mini')),
+    h('div', { class: 'team-role' },
+      h('span', { class: 'muted' }, 'VAI TRÒ ĐỘI:'),
+      pickSelect(t.role, 'Chưa chọn', state.meta.teamRoles, (v) => { t.role = v; scheduleSave(); renderBoard(); }, 'mini')),
+    h('div', { class: 'team-meta' }, mixBar(members), h('span', { class: 'count' }, `${members.length}/${t.slots.length}`)),
+    h('div', { class: 'slots' }, t.slots.map((slot, si) => slotRow(t, si, byId, pool))));
+}
+
+function slotRow(t, si, byId, pool) {
+  const slot = t.slots[si];
+  const a = slot.userId ? byId.get(slot.userId) : null;
+  const choices = [...(a ? [a] : []), ...pool];
+
+  const select = h('select', {
+    class: 'member',
+    title: a ? `${a.nickname} · ${mpName(a.monPhai)}` : 'Chọn người hoặc kéo thả vào đây',
+    onchange: (e) => (e.target.value ? placeInSlot(e.target.value, t, si) : clearSlot(t, si)),
   },
-    h('span', { class: 'nick' }, a.nickname),
-    h('span', { class: 'mp' }, mpName(a.monPhai)),
-    h('button', { class: 'rm', title: 'Gỡ khỏi đợt điểm danh', onclick: (e) => { e.stopPropagation(); removeAttendee(a); } }, '✕'));
-  el.addEventListener('dragstart', (e) => {
-    e.dataTransfer.setData('text/plain', a.userId);
-    e.dataTransfer.effectAllowed = 'move';
-    el.classList.add('dragging');
-    state.dragging = true;
+    h('option', { value: '' }, a ? '— Bỏ trống —' : '— Trống —'),
+    choices.map((m) => h('option', { value: m.userId, ...(a && m.userId === a.userId ? { selected: true } : {}) },
+      a && m.userId === a.userId ? m.nickname : `${m.nickname} · ${mpName(m.monPhai)}`)));
+
+  const row = h('div', {
+    class: `slot${a ? '' : ' vacant'}${a && isDim(a) ? ' dim' : ''}${state.selected ? ' target' : ''}`,
+    style: a ? `--mp:${mpColor(a.monPhai)}` : '',
+  },
+    h('div', { class: 'slot-main' },
+      h('label', { class: `tick${slot.ready ? ' on' : ''}`, title: 'Đánh dấu đã xác nhận' },
+        h('input', { type: 'checkbox', ...(slot.ready ? { checked: true } : {}), disabled: !a, onchange: (e) => { slot.ready = e.target.checked; scheduleSave(); renderBoard(); } }),
+        '✓'),
+      select,
+      a ? h('span', { class: 'grip', title: 'Kéo để chuyển' }, '⠿') : null,
+      h('button', { class: 'icon trash', title: 'Bỏ khỏi ô', disabled: !a, onclick: (e) => { e.stopPropagation(); clearSlot(t, si); } }, '🗑')),
+    a ? h('div', { class: 'slot-sub' },
+      h('span', { class: 'mp' }, mpName(a.monPhai)),
+      h('input', {
+        class: 'note', value: slot.note, maxlength: 80, placeholder: 'Kỹ năng/Skill…',
+        onchange: (e) => { slot.note = e.target.value.trim(); scheduleSave(); },
+        onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); },
+      })) : null);
+
+  if (a) dragSource(row, a.userId);
+  dropTarget(row, (uid) => placeInSlot(uid, t, si));
+  row.addEventListener('click', (e) => {
+    if (state.selected && !e.target.closest('input, button, select')) placeInSlot(state.selected, t, si);
   });
-  el.addEventListener('dragend', () => { el.classList.remove('dragging'); state.dragging = false; });
-  el.addEventListener('click', (e) => {
-    e.stopPropagation();
-    state.selected = state.selected === a.userId ? null : a.userId;
-    renderBoard();
-  });
-  return el;
+  return row;
 }
 
 // ---------------------------------------------------------------- thao tác xếp đội
-function newTeam() {
-  return { id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, name: `Đội ${state.cur.teams.length + 1}`, members: [] };
+function findSlot(uid) {
+  for (const t of state.cur.teams) {
+    const si = t.slots.findIndex((s) => s.userId === uid);
+    if (si >= 0) return { t, si };
+  }
+  return null;
 }
 
-function moveMember(uid, teamId) {
-  for (const t of state.cur.teams) t.members = t.members.filter((m) => m !== uid);
-  if (teamId) state.cur.teams.find((t) => t.id === teamId)?.members.push(uid);
+const empty = () => ({ userId: null, note: '', ready: false });
+
+// Đặt người vào ô. Nếu ô đã có người: kéo từ ô khác → đổi chỗ; kéo từ "Chưa xếp" → người cũ về "Chưa xếp".
+function placeInSlot(uid, t, si) {
+  const target = t.slots[si];
+  if (target.userId === uid) { state.selected = null; renderBoard(); return; }
+  const from = findSlot(uid);
+  if (from) {
+    const src = from.t.slots[from.si];
+    from.t.slots[from.si] = target.userId ? { ...target } : empty();
+    t.slots[si] = { ...src };
+  } else {
+    t.slots[si] = { userId: uid, note: '', ready: false };
+  }
   state.selected = null;
   renderBoard();
   scheduleSave();
 }
 
-function removeTeam(team) {
-  if (team.members.length && !confirm(`Xóa "${team.name}"? ${team.members.length} thành viên sẽ về mục Chưa xếp.`)) return;
-  state.cur.teams = state.cur.teams.filter((t) => t !== team);
+function clearSlot(t, si) {
+  t.slots[si] = empty();
   renderBoard();
   scheduleSave();
+}
+
+function unassign(uid) {
+  const from = findSlot(uid);
+  state.selected = null;
+  if (from) { from.t.slots[from.si] = empty(); scheduleSave(); }
+  renderBoard();
 }
 
 async function removeAttendee(a) {
@@ -394,27 +492,39 @@ async function removeAttendee(a) {
   } catch (err) { toast(err.message, true); }
 }
 
+// Xếp những người chưa có chỗ vào các ô trống, ưu tiên team đang ít người cùng phái nhất → đội nào cũng đa dạng phái.
 function autoBalance() {
   const c = state.cur;
-  if (!c.attendees.length) return toast('Chưa có ai điểm danh.');
-  if (!c.teams.length) for (let i = 0; i < (state.meta.defaultTeamCount || 2); i++) c.teams.push(newTeam());
-  if (c.teams.some((t) => t.members.length)
-    && !confirm(`Chia lại toàn bộ ${c.attendees.length} người vào ${c.teams.length} đội? Cách xếp hiện tại sẽ bị thay thế.`)) return;
-
-  // Gom theo môn phái (xáo trộn trong từng phái) rồi chia kiểu "rắn" để đội nào cũng đủ phái
-  const list = c.attendees.map((a) => ({ a, r: Math.random() }))
+  const assigned = new Set(c.teams.flatMap(teamMembers));
+  const byId = new Map(c.attendees.map((a) => [a.userId, a]));
+  const pool = c.attendees.filter((a) => !assigned.has(a.userId))
+    .map((a) => ({ a, r: Math.random() }))
     .sort((x, y) => mpIndex(x.a.monPhai) - mpIndex(y.a.monPhai) || x.r - y.r)
     .map((x) => x.a);
-  const n = c.teams.length;
-  c.teams.forEach((t) => { t.members = []; });
-  list.forEach((a, k) => {
-    const round = Math.floor(k / n);
-    const pos = k % n;
-    c.teams[round % 2 === 0 ? pos : n - 1 - pos].members.push(a.userId);
-  });
+  if (!pool.length) return toast('Không còn ai chưa xếp.');
+
+  let placed = 0;
+  for (const a of pool) {
+    let best = null;
+    c.teams.forEach((t, order) => {
+      const free = t.slots.findIndex((s) => !s.userId);
+      if (free < 0) return;
+      const ms = teamMembers(t).map((id) => byId.get(id)).filter(Boolean);
+      const same = ms.filter((m) => m.monPhai === a.monPhai).length;
+      const score = [same, ms.length, order];
+      if (!best || score[0] < best.score[0] || (score[0] === best.score[0] && (score[1] < best.score[1] || (score[1] === best.score[1] && score[2] < best.score[2])))) {
+        best = { t, free, score };
+      }
+    });
+    if (!best) break;
+    best.t.slots[best.free] = { userId: a.userId, note: '', ready: false };
+    placed++;
+  }
   renderBoard();
   scheduleSave();
-  toast(`Đã chia ${c.attendees.length} người vào ${n} đội theo môn phái`);
+  toast(placed < pool.length
+    ? `Đã xếp ${placed} người. Hết ô trống, còn ${pool.length - placed} người chưa xếp.`
+    : `Đã xếp ${placed} người vào các ô trống theo môn phái`);
 }
 
 function scheduleSave() {
@@ -443,15 +553,24 @@ async function save() {
 function teamsText() {
   const c = state.cur;
   const byId = new Map(c.attendees.map((a) => [a.userId, a]));
-  const line = (a) => `${a.nickname} (${mpName(a.monPhai)})`;
   const out = [`⚔️ ${c.title}`];
-  for (const t of c.teams) {
-    const ms = t.members.map((id) => byId.get(id)).filter(Boolean).sort(byMp);
-    out.push('', `【${t.name}】 ${ms.length} người`, ...ms.map((a, i) => `${i + 1}. ${line(a)}`));
-  }
-  const assigned = new Set(c.teams.flatMap((t) => t.members));
+  state.meta.groups.forEach((g, gi) => {
+    const teams = c.teams.filter((t) => t.group === gi && teamMembers(t).length);
+    if (!teams.length) return;
+    out.push('', `═══ ${g.name.toUpperCase()} ═══`);
+    for (const t of teams) {
+      const tags = [t.lane && `Làn ${t.lane}`, t.role].filter(Boolean).join(' · ');
+      const rows = t.slots.filter((s) => s.userId && byId.has(s.userId));
+      out.push('', `【${t.name}】${tags ? ` ${tags}` : ''} (${rows.length}/${t.slots.length})`);
+      rows.forEach((s, i) => {
+        const a = byId.get(s.userId);
+        out.push(`${i + 1}. ${a.nickname} (${mpName(a.monPhai)})${s.note ? ` — ${s.note}` : ''}${s.ready ? ' ✓' : ''}`);
+      });
+    }
+  });
+  const assigned = new Set(c.teams.flatMap(teamMembers));
   const left = c.attendees.filter((a) => !assigned.has(a.userId)).sort(byMp);
-  if (left.length) out.push('', `Chưa xếp (${left.length}): ${left.map(line).join(', ')}`);
+  if (left.length) out.push('', `Chưa xếp (${left.length}): ${left.map((a) => `${a.nickname} (${mpName(a.monPhai)})`).join(', ')}`);
   return out.join('\n');
 }
 
@@ -499,11 +618,10 @@ document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('cli
 $('#sessionSelect').addEventListener('change', (e) => loadSession(e.target.value));
 $('#search').addEventListener('input', (e) => { state.search = e.target.value; renderBoard(); });
 $('#playerSearch').addEventListener('input', renderPlayers);
-$('#addTeam').addEventListener('click', () => { state.cur.teams.push(newTeam()); renderBoard(); scheduleSave(); });
 $('#autoBalance').addEventListener('click', autoBalance);
 $('#resetTeams').addEventListener('click', () => {
-  if (!state.cur.teams.some((t) => t.members.length) || !confirm('Đưa tất cả về mục Chưa xếp?')) return;
-  state.cur.teams.forEach((t) => { t.members = []; });
+  if (!state.cur.teams.some((t) => teamMembers(t).length) || !confirm('Đưa tất cả về mục Chưa xếp? (Làn và vai trò đội vẫn giữ)')) return;
+  state.cur.teams.forEach((t) => { t.slots = t.slots.map(empty); });
   renderBoard();
   scheduleSave();
 });

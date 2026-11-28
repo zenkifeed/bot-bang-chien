@@ -29,24 +29,25 @@ async function seed() {
     'MộngHồĐiệp', 'KiếmThánh', 'VôDanh', 'TuyếtNguyệt', 'HắcLong', 'XíchViêm', 'ThanhPhong', 'LạcHồng',
     'HuyếtSát', 'NgọcDiệp', 'TửLăng', 'BăngTâm', 'ThiếtHuyết', 'DạXoa', 'CuồngĐao', 'TiêuDao', 'MinhNguyệt',
     'LôiHỏa', 'HoaRơi', 'KimXà', 'BắcPhong', 'NamCung', 'ĐôngTà', 'TâyĐộc', 'VânTiêu', 'HưTrúc', 'ĐoànDự',
+    'ZEREF', 'Zen', 'ThiênQuyền', 'Beoooo', 'darling ohayo', 'VũBách', 'Alexious', 'NguyệtVôPhàm', 'NamSĩTình',
+    'SnakePaw', 'IvhAri', 'ĐườngTankk', 'DươngLamm', 'TiêuLang', 'Cafephile', 'XIAOBAI', 'TraiTàiGáiXỉu',
+    'YaYao', 'GojoSatouru', 'tiêncá', 'NhấtHaLy', 'NgưCaLạc', 'SnakeOri', 'MiênSa', 'Gwyn', 'HanJenie',
   ];
   const uid = (i) => String(100000 + i);
   for (const [i, nickname] of names.entries()) {
     await store.upsertPlayer({ userId: uid(i), username: `user${i}`, nickname, monPhai: config.monPhai[(i * 5 + 1) % config.monPhai.length].id });
   }
-  const old = await store.createSession({ guildId: 'g', channelId: 'c', title: 'Bang chiến tuần trước', createdBy: 'admin', teamCount: 3 });
+  const old = await store.createSession({ guildId: 'g', channelId: 'c', title: 'Bang chiến tuần trước', createdBy: 'admin' });
   for (let i = 0; i < 24; i++) await store.checkIn(old.id, uid(i));
-  await store.setTeams(old.id, ['Tiên phong', 'Chủ lực', 'Thủ thành'].map((name, t) => ({
-    id: `t${t + 1}`, name, members: Array.from({ length: 24 }, (_, i) => uid(i)).filter((_, i) => i % 3 === t),
-  })));
+  await store.setTeams(old.id, [{ members: Array.from({ length: 24 }, (_, i) => uid(i)) }]); // dữ liệu kiểu cũ → tự chuyển
   await store.setStatus(old.id, 'closed');
 
   const live = await store.createSession({
     guildId: 'g', channelId: 'c', title: 'Bang chiến tối T7 — 20h', createdBy: 'admin',
-    closesAt: Date.now() + 60 * 60_000, teamCount: config.defaultTeamCount,
+    closesAt: Date.now() + 60 * 60_000,
   });
   let next = 0;
-  for (; next < 20; next++) await store.checkIn(live.id, uid(next));
+  for (; next < 52; next++) await store.checkIn(live.id, uid(next));
   setInterval(() => { if (next < names.length) store.checkIn(live.id, uid(next++)); }, 5000);
 }
 

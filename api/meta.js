@@ -11,5 +11,6 @@ export function GET(request) {
     ['DISCORD_TOKEN', e.token], ['DISCORD_APPLICATION_ID', e.appId], ['DISCORD_PUBLIC_KEY', e.publicKey],
     ['GUILD_ID', e.guildId], ['DATABASE_URL', dbUrl() || process.env.DEV_DB],
   ].filter(([, v]) => !v).map(([k]) => k);
-  return json({ monPhai: config.monPhai, defaultTeamCount: config.defaultTeamCount, missing });
+  const { monPhai, groups, teamSize, lanes, teamRoles } = config;
+  return json({ monPhai, groups, teamSize, lanes, teamRoles, missing });
 }
