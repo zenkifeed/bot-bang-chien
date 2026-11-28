@@ -181,6 +181,14 @@ select.mini.chosen { color: #b45309; border-color: #f0c47c; background: var(--ac
 .trash:hover { opacity: 1; }
 .trash:disabled { visibility: hidden; }
 
+/* vai trò mong muốn */
+.role {
+  font-size: 10px; font-weight: 700; letter-spacing: .3px; padding: 1px 6px; border-radius: 5px; white-space: nowrap;
+  color: #475569; background: #eef1f5; border: 1px solid #d9dee6;
+}
+.card .role { font-size: 10px; }
+td .role { font-size: 11px; padding: 2px 8px; }
+
 /* ---------- empty / table ---------- */
 .empty { text-align: center; padding: 80px 20px; }
 .empty-icon { font-size: 44px; }

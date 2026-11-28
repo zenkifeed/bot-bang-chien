@@ -32,6 +32,9 @@ export default {
   lanes: ['Mid', 'Top', 'Bot'],
   teamRoles: ['Def', 'Push', 'Mid', 'Flex'],
 
+  // Vai trò mong muốn mà thành viên chọn khi đăng ký (tối đa 25). Mặc định giống vai trò đội.
+  playerRoles: ['Def', 'Push', 'Mid', 'Flex'],
+
   // Độ dài tối đa của nickname
   maxNicknameLength: 32,
 };

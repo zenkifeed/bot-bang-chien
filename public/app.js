@@ -362,6 +362,7 @@ function card(a) {
     title: `${a.nickname}${a.username ? ` · @${a.username}` : ''} · điểm danh lúc ${fmtTime(a.at)}`,
   },
     h('span', { class: 'nick' }, a.nickname),
+    a.role ? h('span', { class: 'role', title: 'Vai trò mong muốn' }, a.role) : null,
     h('span', { class: 'mp' }, mpName(a.monPhai)),
     h('button', { class: 'rm', title: 'Gỡ khỏi đợt điểm danh', onclick: (e) => { e.stopPropagation(); removeAttendee(a); } }, '✕'));
   dragSource(el, a.userId);
@@ -426,7 +427,7 @@ function slotRow(t, si, byId, pool) {
   },
     h('option', { value: '' }, a ? '— Bỏ trống —' : '— Trống —'),
     choices.map((m) => h('option', { value: m.userId, ...(a && m.userId === a.userId ? { selected: true } : {}) },
-      a && m.userId === a.userId ? m.nickname : `${m.nickname} · ${mpName(m.monPhai)}`)));
+      a && m.userId === a.userId ? m.nickname : `${m.nickname} · ${mpName(m.monPhai)}${m.role ? ` · ${m.role}` : ''}`)));
 
   const row = h('div', {
     class: `slot${a ? '' : ' vacant'}${a && isDim(a) ? ' dim' : ''}${state.selected ? ' target' : ''}`,
@@ -439,6 +440,7 @@ function slotRow(t, si, byId, pool) {
       h('button', { class: 'icon trash', title: 'Bỏ khỏi ô', disabled: !a, onclick: (e) => { e.stopPropagation(); clearSlot(t, si); } }, '🗑')),
     a ? h('div', { class: 'slot-sub' },
       h('span', { class: 'mp' }, mpName(a.monPhai)),
+      a.role ? h('span', { class: 'role', title: 'Vai trò mong muốn' }, a.role) : null,
       h('input', {
         class: 'note', value: slot.note, maxlength: 80, placeholder: 'Kỹ năng/Skill…',
         onchange: (e) => { slot.note = e.target.value.trim(); scheduleSave(); },
@@ -576,7 +578,7 @@ function teamsText() {
       out.push('', `【${t.name}】${tags ? ` ${tags}` : ''} (${rows.length}/${t.slots.length})`);
       rows.forEach((s, i) => {
         const a = byId.get(s.userId);
-        out.push(`${i + 1}. ${a.nickname} (${mpName(a.monPhai)})${s.note ? ` — ${s.note}` : ''}`);
+        out.push(`${i + 1}. ${a.nickname} (${mpName(a.monPhai)}${a.role ? ` · ${a.role}` : ''})${s.note ? ` — ${s.note}` : ''}`);
       });
     }
   });
@@ -859,7 +861,7 @@ async function renderTeamsImage() {
 
         const right = rx + rw - 10;
         ctx.font = `600 12px ${IMG_FONT}`;
-        const mp = mpName(a.monPhai);
+        const mp = `${mpName(a.monPhai)}${a.role ? ` · ${a.role}` : ''}`;
         const mpW = ctx.measureText(mp).width;
         ctx.fillStyle = mixHex(col, '#111827', 0.45);
         ctx.fillText(mp, right - mpW, slot.note ? ry + 20 : ry + 28);
@@ -944,6 +946,7 @@ function renderPlayers() {
     h('td', { class: 'muted' }, i + 1),
     h('td', {}, h('b', {}, p.nickname)),
     h('td', {}, h('span', { class: 'mp', style: `--mp:${mpColor(p.monPhai)}` }, mpName(p.monPhai))),
+    h('td', {}, p.role ? h('span', { class: 'role' }, p.role) : h('span', { class: 'muted' }, '—')),
     h('td', { class: 'muted' }, p.username ? `@${p.username}` : ''),
     h('td', { class: 'muted' }, fmtTime(p.updatedAt)),
     h('td', { class: 'act-col' }, h('button', { class: 'icon', title: 'Xóa thành viên', onclick: () => deletePlayers([p]) }, '🗑')))));

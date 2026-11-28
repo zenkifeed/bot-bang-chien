@@ -35,7 +35,7 @@ async function seed() {
   ];
   const uid = (i) => String(100000 + i);
   for (const [i, nickname] of names.entries()) {
-    await store.upsertPlayer({ userId: uid(i), username: `user${i}`, nickname, monPhai: config.monPhai[(i * 5 + 1) % config.monPhai.length].id });
+    await store.upsertPlayer({ userId: uid(i), username: `user${i}`, nickname, monPhai: config.monPhai[(i * 5 + 1) % config.monPhai.length].id, role: config.playerRoles[i % config.playerRoles.length] });
   }
   const old = await store.createSession({ guildId: 'g', channelId: 'c', title: 'Bang chiến tuần trước', createdBy: 'admin' });
   for (let i = 0; i < 24; i++) await store.checkIn(old.id, uid(i));

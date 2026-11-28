@@ -7,7 +7,7 @@ Bot Discord điểm danh bang chiến + trang web xếp đội, chạy trên **V
 **Luồng sử dụng**
 
 1. Admin gõ `/diemdanh mo tieude:Bang chiến 20h thoigian:60` → bot đăng tin nhắn có nút **✅ Điểm danh**.
-2. Thành viên bấm **Điểm danh** (hoặc **Báo bận** nếu không đi được). Lần đầu sẽ hiện form hỏi **nickname** + **môn phái**, lần sau bấm là xong. Tên hiện ngay trong danh sách trên tin nhắn.
+2. Thành viên bấm **Điểm danh** (hoặc **Báo bận** nếu không đi được). Lần đầu sẽ hiện form hỏi **nickname**, **môn phái** và **vai trò mong muốn**, lần sau bấm là xong. Tên hiện ngay trong danh sách trên tin nhắn.
 3. Admin mở trang web, xem danh sách (tự làm mới vài giây/lần) và xếp vào **Đoàn 1 / Đoàn 2** (mỗi đoàn 5 team × 6 ô): bấm **📥 Lấy đội hình đợt trước** để chép đội hình tuần trước, rồi kéo thả chỉnh lại hoặc bấm **🎲 Xếp tự động** cho người mới. Mỗi team chọn được **Làn** và **Vai trò đội**; mỗi người có ô ghi chú **Kỹ năng/Skill**. Người chưa vào team nằm ở cột **Dự bị**, người báo bận hiện riêng bên dưới.
 4. Bấm **Gửi lên Discord** để bot đăng **ảnh** bảng xếp đội, có thể tag từng người. Nút **🖼️ Tải ảnh** để lưu ảnh về máy.
 
@@ -89,7 +89,7 @@ Nút trên tin nhắn: **✅ Điểm danh**, **🙅 Báo bận**, **Hủy**, **�
 ## Sửa đổi sau này
 
 - **Sửa code / môn phái:** mở file trên GitHub (VD `config.js`) → bấm ✏️ → sửa → **Commit changes**. Vercel tự deploy lại sau khoảng 1 phút.
-- **Đổi số đoàn / số team / số người mỗi team, danh sách Làn và Vai trò đội:** sửa phần `groups`, `teamSize`, `lanes`, `teamRoles` trong `config.js`. Áp dụng cho các đợt điểm danh mở sau đó.
+- **Đổi số đoàn / số team / số người mỗi team, danh sách Làn, Vai trò đội và Vai trò mong muốn:** sửa phần `groups`, `teamSize`, `lanes`, `teamRoles`, `playerRoles` trong `config.js`. Sửa `playerRoles` xong nhớ vào ⚙️ Cài đặt → **Đăng ký lại lệnh Discord**. Áp dụng cho các đợt điểm danh mở sau đó.
 - **Đổi danh sách môn phái:** sửa `config.js` như trên, đợi deploy xong rồi vào web → ⚙️ Cài đặt → **Đăng ký lại lệnh Discord** để lệnh `/dangky` cập nhật. Không đổi `id` của phái đã có người đăng ký.
 - **Đổi mật khẩu / biến:** Vercel → Settings → Environment Variables → sửa → Redeploy.
 
