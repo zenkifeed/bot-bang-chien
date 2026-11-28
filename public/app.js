@@ -626,9 +626,11 @@ async function runClone() {
     const c = state.cur;
     if (replace) c.teams.forEach((t) => { t.slots = t.slots.map(empty); });
     const attending = new Set(c.attendees.map((a) => a.userId));
+    const busyNow = new Set((c.busy || []).map((a) => a.userId));
     const placedNow = new Set(c.teams.flatMap(teamMembers));
     let placed = 0;
     const missing = [];
+    const busyOld = [];
     const srcNames = new Map([...src.attendees, ...(src.busy || [])].map((a) => [a.userId, a.nickname]));
     for (const st of src.teams) {
       const t = c.teams.find((x) => x.id === st.id) || c.teams.find((x) => x.group === st.group && x.name === st.name);
@@ -636,6 +638,7 @@ async function runClone() {
       t.name = st.name; t.lane = st.lane; t.role = st.role;
       st.slots.forEach((ss, si) => {
         if (!ss.userId) return;
+        if (busyNow.has(ss.userId)) { busyOld.push(srcNames.get(ss.userId) || '?'); return; }
         if (!attending.has(ss.userId)) { missing.push(srcNames.get(ss.userId) || '?'); return; }
         if (placedNow.has(ss.userId)) return;
         const at = si < t.slots.length && !t.slots[si].userId ? si : t.slots.findIndex((x) => !x.userId);
@@ -649,9 +652,11 @@ async function runClone() {
     renderBoard();
     scheduleSave();
     toast(placed ? `Đã xếp ${placed} người theo đợt #${srcId}` : 'Đã chép team/làn/vai trò. Không có người mới để thêm.');
-    if (missing.length) {
-      setTimeout(() => toast(`${missing.length} người của đội hình cũ chưa điểm danh (${missing.slice(0, 5).join(', ')}${missing.length > 5 ? '…' : ''}). Khi họ điểm danh, bấm lại nút này để tự thêm vào.`), 2700);
-    }
+    const list = (arr) => `${arr.slice(0, 5).join(', ')}${arr.length > 5 ? '…' : ''}`;
+    const notes = [];
+    if (busyOld.length) notes.push(`🙅 ${busyOld.length} người báo bận, ô của họ để trống: ${list(busyOld)}.`);
+    if (missing.length) notes.push(`⏳ ${missing.length} người chưa điểm danh: ${list(missing)}. Khi họ điểm danh, bấm lại nút này để tự thêm vào.`);
+    notes.forEach((n, k) => setTimeout(() => toast(n), 2700 * (k + 1)));
   } catch (err) { toast(err.message, true); }
   finally { btn.disabled = false; }
 }
