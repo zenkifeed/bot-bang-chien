@@ -419,9 +419,7 @@ function slotRow(t, si, byId, pool) {
     style: a ? `--mp:${mpColor(a.monPhai)}` : '',
   },
     h('div', { class: 'slot-main' },
-      h('label', { class: `tick${slot.ready ? ' on' : ''}`, title: 'Đánh dấu đã xác nhận' },
-        h('input', { type: 'checkbox', ...(slot.ready ? { checked: true } : {}), disabled: !a, onchange: (e) => { slot.ready = e.target.checked; scheduleSave(); renderBoard(); } }),
-        '✓'),
+      h('span', { class: `tick${a ? ' on' : ''}`, title: a ? 'Đã có người' : 'Ô trống' }, '✓'),
       select,
       a ? h('span', { class: 'grip', title: 'Kéo để chuyển' }, '⠿') : null,
       h('button', { class: 'icon trash', title: 'Bỏ khỏi ô', disabled: !a, onclick: (e) => { e.stopPropagation(); clearSlot(t, si); } }, '🗑')),
@@ -564,7 +562,7 @@ function teamsText() {
       out.push('', `【${t.name}】${tags ? ` ${tags}` : ''} (${rows.length}/${t.slots.length})`);
       rows.forEach((s, i) => {
         const a = byId.get(s.userId);
-        out.push(`${i + 1}. ${a.nickname} (${mpName(a.monPhai)})${s.note ? ` — ${s.note}` : ''}${s.ready ? ' ✓' : ''}`);
+        out.push(`${i + 1}. ${a.nickname} (${mpName(a.monPhai)})${s.note ? ` — ${s.note}` : ''}`);
       });
     }
   });
@@ -782,16 +780,7 @@ async function renderTeamsImage() {
         ctx.fillStyle = col;
         ctx.beginPath(); ctx.roundRect(rx, ry, 5, ROW_H, [8, 0, 0, 8]); ctx.fill();
 
-        let right = rx + rw - 10;
-        if (slot.ready) {
-          ctx.fillStyle = '#16a34a';
-          ctx.beginPath(); ctx.arc(right - 9, ry + ROW_H / 2, 9, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(right - 13, ry + ROW_H / 2); ctx.lineTo(right - 10, ry + ROW_H / 2 + 3); ctx.lineTo(right - 5, ry + ROW_H / 2 - 3);
-          ctx.stroke();
-          right -= 24;
-        }
+        const right = rx + rw - 10;
         ctx.font = `600 12px ${IMG_FONT}`;
         const mp = mpName(a.monPhai);
         const mpW = ctx.measureText(mp).width;
