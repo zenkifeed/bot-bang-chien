@@ -24,7 +24,7 @@
       <div class="brand">⚔️ Bang Chiến</div>
       <nav class="tabs">
         <button data-tab="arrange" class="active">Xếp đội</button>
-        <button data-tab="demo">Demo đội hình</button>
+        <button data-tab="demo">Đội hình chính thức</button>
         <button data-tab="players">Thành viên</button>
       </nav>
       <div class="spacer"></div>
@@ -35,8 +35,8 @@
 
     <section id="tab-arrange">
       <div class="bar demo-bar demo-only">
-        <span class="demo-title">🧪 Đội hình demo</span>
-        <span class="muted small-text">Xếp thử bằng toàn bộ thành viên đã đăng ký — không ảnh hưởng đợt điểm danh nào. Ở tab Xếp đội, bấm “Lấy đội hình…” và chọn “Đội hình demo” để áp dụng.</span>
+        <span class="demo-title">⭐ Đội hình chính thức</span>
+        <span class="muted small-text">Đội hình cố định của bang, xếp từ toàn bộ thành viên đã đăng ký. Mỗi trận, ở tab Xếp đội bấm “📥 Lấy đội hình…” → chọn “⭐ Đội hình chính thức”: ai đã điểm danh sẽ vào đúng chỗ, ai báo bận/chưa điểm danh thì ô để trống.</span>
       </div>
       <div class="bar session-bar">
         <select id="sessionSelect"></select>
@@ -51,7 +51,7 @@
 
         <div class="bar tools">
           <input id="search" type="search" placeholder="🔍 Tìm nickname…">
-          <button id="cloneTeams" title="Lấy đội hình (team, làn, vai trò, vị trí từng người) từ một đợt trước">📥 Lấy đội hình đợt trước</button>
+          <button id="cloneTeams" title="Lấy đội hình (team, làn, vai trò, vị trí từng người) từ đội hình chính thức hoặc một đợt trước">📥 Lấy đội hình…</button>
           <button id="autoBalance" title="Xếp người chưa có chỗ vào các ô trống, chia đều môn phái">🎲 Xếp tự động</button>
           <button id="resetTeams" class="ghost">Gỡ hết</button>
           <div class="spacer"></div>
@@ -103,11 +103,11 @@
 
   <dialog id="cloneDlg" class="setup">
     <div class="setup-head">
-      <h2>📥 Lấy đội hình đợt trước</h2>
+      <h2>📥 Lấy đội hình</h2>
       <button class="icon" onclick="this.closest('dialog').close()" title="Đóng">✕</button>
     </div>
     <div id="cloneBody">
-      <label class="field">Lấy từ đợt
+      <label class="field">Lấy từ
         <select id="cloneSource"></select>
       </label>
       <p class="muted small-text">Chép tên team, làn, vai trò và vị trí của từng người sang đợt này. Chỉ những người <b>đã điểm danh đợt này</b> mới được xếp vào; ai chưa điểm danh thì ô của họ để trống — khi họ điểm danh xong, bấm lại nút này để tự thêm vào (những người đã xếp sẽ giữ nguyên).</p>

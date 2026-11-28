@@ -647,9 +647,10 @@ function openClone() {
   if (!others.length && isDemo()) return toast('Chưa có đợt điểm danh nào để lấy đội hình.');
   const idx = state.sessions.findIndex((s) => s.id === state.cur.id);
   const older = state.sessions.slice(idx + 1); // danh sách đã xếp mới → cũ
-  const preferred = (older[0] || others[0])?.id || 'demo';
+  // Ở tab Xếp đội mặc định chọn Đội hình chính thức; ở tab Đội hình chính thức thì chọn đợt gần nhất
+  const preferred = isDemo() ? (older[0] || others[0])?.id : 'demo';
   $('#cloneSource').replaceChildren(
-    isDemo() ? null : h('option', { value: 'demo', ...(preferred === 'demo' ? { selected: true } : {}) }, '🧪 Đội hình demo'),
+    isDemo() ? null : h('option', { value: 'demo', ...(preferred === 'demo' ? { selected: true } : {}) }, '⭐ Đội hình chính thức'),
     ...others.map((s) => h('option', { value: s.id, ...(s.id === preferred ? { selected: true } : {}) },
       `#${s.id} · ${s.title} · ${s.count} người · ${fmtTime(s.createdAt)}`)));
   $('#cloneReplace').checked = false;
@@ -692,7 +693,7 @@ async function runClone() {
     $('#cloneDlg').close();
     renderBoard();
     scheduleSave();
-    toast(placed ? `Đã xếp ${placed} người theo ${srcId === 'demo' ? 'đội hình demo' : `đợt #${srcId}`}` : 'Đã chép team/làn/vai trò. Không có người mới để thêm.');
+    toast(placed ? `Đã xếp ${placed} người theo ${srcId === 'demo' ? 'đội hình chính thức' : `đợt #${srcId}`}` : 'Đã chép team/làn/vai trò. Không có người mới để thêm.');
     const list = (arr) => `${arr.slice(0, 5).join(', ')}${arr.length > 5 ? '…' : ''}`;
     const notes = [];
     if (busyOld.length) notes.push(`🙅 ${busyOld.length} người báo bận, ô của họ để trống: ${list(busyOld)}.`);

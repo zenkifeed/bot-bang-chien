@@ -1,5 +1,5 @@
-// /api/demo — đội hình demo (xếp thử bằng toàn bộ thành viên, không cần đợt điểm danh)
-//   GET            → đội hình demo + danh sách thành viên
+// /api/demo — đội hình chính thức (xếp bằng toàn bộ thành viên, không gắn đợt điểm danh)
+//   GET            → đội hình chính thức + danh sách thành viên
 //   PUT {teams}    → lưu
 import * as store from '../lib/store.js';
 import { json, readJson, requireAdmin } from '../lib/http.js';
