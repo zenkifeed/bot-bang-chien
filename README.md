@@ -83,6 +83,7 @@ Nút trên tin nhắn: **✅ Điểm danh**, **🙅 Báo bận**, **Hủy**, **�
 **Ai là admin?**
 - Nên đặt biến **`ADMIN_ROLE_ID`** trên Vercel (ID của role Bang chủ/Phó bang; bật Developer Mode → Server Settings → Roles → chuột phải role → Copy Role ID) rồi Redeploy. Khi đó **chỉ người có role này** dùng được `/diemdanh`, kể cả khi server cấp quyền rộng cho mọi người.
 - Không đặt thì mặc định là người có quyền *Administrator* hoặc *Manage Server*.
+- **Chỉ cho một role điểm danh** (VD role *Hyper Saber*): thêm biến **`MEMBER_ROLE_ID`** = ID của role đó rồi Redeploy. Người không có role bấm Điểm danh / Báo bận / `/dangky` sẽ bị từ chối (admin vẫn dùng được). Nhiều role thì cách nhau dấu phẩy.
 - Muốn lệnh `/diemdanh` chỉ hiện với role admin: *Server Settings → Integrations → chọn bot → /diemdanh → thêm role, bỏ @everyone*.
 
 ## Sửa đổi sau này
