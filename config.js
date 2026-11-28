@@ -11,14 +11,14 @@
 export default {
   monPhai: [
     // Nghịch Thủy Hàn
-    { id: 'huyetha',   name: 'Huyết Hà',   color: '#ef4444' },
-    { id: 'toaimong',  name: 'Toái Mộng',  color: '#a78bfa' },
-    { id: 'thiety',    name: 'Thiết Y',    color: '#f59e0b' },
-    { id: 'huyenco',   name: 'Huyền Cơ',   color: '#38bdf8' },
-    { id: 'thantuong', name: 'Thần Tương', color: '#facc15' },
-    { id: 'tovan',     name: 'Tố Vấn',     color: '#4ade80' },
-    { id: 'longngam',  name: 'Long Ngâm',  color: '#2563eb' },
-    { id: 'cuulinh',   name: 'Cửu Linh',   color: '#ec4899' },
+    { id: 'huyetha',   name: 'Huyết Hà',   color: '#dc2626' }, // đỏ
+    { id: 'toaimong',  name: 'Toái Mộng',  color: '#8ec5f5' }, // xanh dương pastel
+    { id: 'thiety',    name: 'Thiết Y',    color: '#c2652a' }, // cam đất
+    { id: 'huyenco',   name: 'Huyền Cơ',   color: '#f2d45c' }, // vàng nhạt
+    { id: 'thantuong', name: 'Thần Tương', color: '#1e3a8a' }, // xanh dương đậm
+    { id: 'tovan',     name: 'Tố Vấn',     color: '#f472b6' }, // hồng
+    { id: 'longngam',  name: 'Long Ngâm',  color: '#16a34a' }, // xanh lá
+    { id: 'cuulinh',   name: 'Cửu Linh',   color: '#8b5cf6' }, // tím
   ],
 
   // Bố cục xếp đội: mỗi đoàn gồm bao nhiêu team, mỗi team bao nhiêu người
