@@ -283,7 +283,12 @@ function renderStats() {
     class: `chip${state.filterMp === m.id ? ' active' : ''}${counts[m.id] ? '' : ' zero'}`,
     style: `--mp:${m.color}`,
     title: m.he ? `Hệ ${m.he}` : null,
-    onclick: () => { state.filterMp = state.filterMp === m.id ? null : m.id; renderStats(); renderBoard(); },
+    onclick: () => {
+      state.filterMp = state.filterMp === m.id ? null : m.id;
+      renderStats();
+      renderBoard();
+      document.querySelector('.board > #pool')?.scrollTo({ top: 0, behavior: 'smooth' }); // cuộn cột Dự bị lên đầu
+    },
   }, h('i'), m.name, h('b', {}, counts[m.id] || 0)));
   const busy = (state.cur.busy || []).length;
   $('#stats').replaceChildren(
@@ -295,12 +300,21 @@ function renderBoard() {
   const c = state.cur;
   const byId = new Map(c.attendees.map((a) => [a.userId, a]));
   const assigned = new Set(c.teams.flatMap(teamMembers));
-  const pool = c.attendees.filter((a) => !assigned.has(a.userId)).sort(byMp);
+  const pool = c.attendees.filter((a) => !assigned.has(a.userId)).sort(byFilterThenMp);
   $('#pool').replaceChildren(poolColumn(pool));
   $('#teams').replaceChildren(...state.meta.groups.map((g, gi) => groupSection(g, gi, byId, pool)));
 }
 
 const teamMembers = (t) => t.slots.map((s) => s.userId).filter(Boolean);
+// Đang lọc theo phái → người phái đó lên đầu danh sách
+const byFilterThenMp = (a, b) => {
+  const f = state.filterMp;
+  if (f) {
+    const d = (a.monPhai === f ? 0 : 1) - (b.monPhai === f ? 0 : 1);
+    if (d) return d;
+  }
+  return byMp(a, b);
+};
 const isDim = (a) => {
   const q = fold(state.search);
   return (state.filterMp && a.monPhai !== state.filterMp) || (q && !fold(a.nickname).includes(q));
@@ -337,7 +351,7 @@ function poolColumn(pool) {
     mixBar(pool),
     h('div', { class: 'list' }, pool.length ? pool.map(card)
       : h('div', { class: 'placeholder' }, state.cur.attendees.length ? 'Không có ai dự bị' : 'Chưa có ai điểm danh')));
-  const busy = (state.cur.busy || []).slice().sort(byMp);
+  const busy = (state.cur.busy || []).slice().sort(byFilterThenMp);
   if (busy.length) {
     col.append(
       h('div', { class: 'col-head busy-head' }, h('span', { class: 'col-title' }, '🙅 Báo bận'), h('span', { class: 'count' }, busy.length)),
