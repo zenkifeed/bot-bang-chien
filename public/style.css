@@ -186,6 +186,10 @@ table { width: 100%; border-collapse: collapse; background: var(--panel); box-sh
 th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); }
 th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .4px; background: var(--panel2); }
 tr:last-child td { border-bottom: none; }
+.chk-col { width: 34px; }
+.act-col { width: 44px; text-align: right; }
+tr.picked td { background: #fdf3e2; }
+#deletePlayers { background: #fdf0f0; border-color: #f5c2c2; font-weight: 600; }
 td .mp { font-size: 12px; padding: 2px 9px; border-radius: 999px; color: color-mix(in srgb, var(--mp) 55%, #111827); background: color-mix(in srgb, var(--mp) 22%, #fff); }
 
 /* ---------- cài đặt ---------- */

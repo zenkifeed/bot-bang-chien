@@ -74,10 +74,12 @@
       <div class="bar">
         <input id="playerSearch" type="search" placeholder="🔍 Tìm nickname / Discord…">
         <span id="playerCount" class="muted"></span>
+        <div class="spacer"></div>
+        <button id="deletePlayers" class="danger hidden">🗑 Xóa đã chọn</button>
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>#</th><th>Nickname</th><th>Môn phái</th><th>Discord</th><th>Cập nhật</th></tr></thead>
+          <thead><tr><th class="chk-col"><input type="checkbox" id="selectAllPlayers" title="Chọn tất cả"></th><th>#</th><th>Nickname</th><th>Môn phái</th><th>Discord</th><th>Cập nhật</th><th></th></tr></thead>
           <tbody id="playerRows"></tbody>
         </table>
       </div>

@@ -838,16 +838,50 @@ async function loadPlayers() {
   renderPlayers();
 }
 
-function renderPlayers() {
+state.pickedPlayers = new Set();
+
+function visiblePlayers() {
   const q = fold($('#playerSearch').value);
-  const rows = state.players.filter((p) => !q || fold(p.nickname).includes(q) || fold(p.username).includes(q));
+  return state.players.filter((p) => !q || fold(p.nickname).includes(q) || fold(p.username).includes(q));
+}
+
+function renderPlayers() {
+  const rows = visiblePlayers();
+  const picked = state.pickedPlayers;
+  for (const id of [...picked]) if (!state.players.some((p) => p.userId === id)) picked.delete(id);
   $('#playerCount').textContent = `${rows.length} / ${state.players.length} thành viên đã đăng ký`;
-  $('#playerRows').replaceChildren(...rows.map((p, i) => h('tr', {},
+  $('#playerRows').replaceChildren(...rows.map((p, i) => h('tr', { class: picked.has(p.userId) ? 'picked' : '' },
+    h('td', { class: 'chk-col' }, h('input', {
+      type: 'checkbox', ...(picked.has(p.userId) ? { checked: true } : {}),
+      onchange: (e) => { if (e.target.checked) picked.add(p.userId); else picked.delete(p.userId); renderPlayers(); },
+    })),
     h('td', { class: 'muted' }, i + 1),
     h('td', {}, h('b', {}, p.nickname)),
     h('td', {}, h('span', { class: 'mp', style: `--mp:${mpColor(p.monPhai)}` }, mpName(p.monPhai))),
     h('td', { class: 'muted' }, p.username ? `@${p.username}` : ''),
-    h('td', { class: 'muted' }, fmtTime(p.updatedAt)))));
+    h('td', { class: 'muted' }, fmtTime(p.updatedAt)),
+    h('td', { class: 'act-col' }, h('button', { class: 'icon', title: 'Xóa thành viên', onclick: () => deletePlayers([p]) }, '🗑')))));
+  const btn = $('#deletePlayers');
+  btn.classList.toggle('hidden', !picked.size);
+  btn.textContent = `🗑 Xóa ${picked.size} thành viên đã chọn`;
+  const all = $('#selectAllPlayers');
+  all.checked = rows.length > 0 && rows.every((p) => picked.has(p.userId));
+  all.indeterminate = !all.checked && rows.some((p) => picked.has(p.userId));
+}
+
+async function deletePlayers(list) {
+  if (!list.length) return;
+  const names = list.slice(0, 8).map((p) => p.nickname).join(', ') + (list.length > 8 ? ` và ${list.length - 8} người khác` : '');
+  if (!confirm(`Xóa ${list.length} thành viên: ${names}?\n\nHồ sơ (nickname, môn phái) sẽ bị xóa và họ bị gỡ khỏi mọi đợt điểm danh. `
+    + 'Họ vẫn có thể đăng ký lại bằng /dangky hoặc nút Điểm danh.')) return;
+  try {
+    const r = await api('DELETE', '/api/players', { userIds: list.map((p) => p.userId) });
+    for (const p of list) state.pickedPlayers.delete(p.userId);
+    toast(`Đã xóa ${r.deleted} thành viên`);
+    if (r.warn) toast(`Đã xóa, nhưng chưa cập nhật được tin nhắn Discord: ${r.warn}`, true);
+    await loadPlayers();
+    if (state.cur) await reloadCurrent().catch(() => {});
+  } catch (err) { toast(err.message, true); }
 }
 
 // ---------------------------------------------------------------- sự kiện nút
@@ -862,6 +896,11 @@ document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('cli
 $('#sessionSelect').addEventListener('change', (e) => loadSession(e.target.value));
 $('#search').addEventListener('input', (e) => { state.search = e.target.value; renderBoard(); });
 $('#playerSearch').addEventListener('input', renderPlayers);
+$('#selectAllPlayers').addEventListener('change', (e) => {
+  for (const p of visiblePlayers()) { if (e.target.checked) state.pickedPlayers.add(p.userId); else state.pickedPlayers.delete(p.userId); }
+  renderPlayers();
+});
+$('#deletePlayers').addEventListener('click', () => deletePlayers(state.players.filter((p) => state.pickedPlayers.has(p.userId))));
 $('#autoBalance').addEventListener('click', autoBalance);
 $('#resetTeams').addEventListener('click', () => {
   if (!state.cur.teams.some((t) => teamMembers(t).length) || !confirm('Đưa tất cả về danh sách Dự bị? (Làn và vai trò đội vẫn giữ)')) return;
