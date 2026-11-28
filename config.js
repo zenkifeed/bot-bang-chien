@@ -29,6 +29,10 @@ export default {
     author: 'LIÊN ĐOÀN HYPER SABER',               // dòng nhỏ trên cùng
     headingEmoji: '<a:run:1373030838505312327>',  // emoji trước tiêu đề lớn
     heading: 'XÁC NHẬN THAM GIA BANG CHIẾN',
+    // Giờ tập trung mặc định khi mở điểm danh mà không điền giotaptrung
+    defaultMeetTime: '19:30',
+    // Đoạn ghi chú dưới giờ tập trung (hỗ trợ **in đậm**). Muốn tag thật thì thay @Stephen bằng <@ID-người-đó>
+    note: 'Bang chiến mỗi tuần sẽ **luân phiên các thành viên trong Saber cho phù hợp**, vì vậy học việc hay thành viên bang chỉ là cái tên gọi không có gì quan trọng đối với chúng ta. Nếu bận bang chiến báo bận trước cho @Stephen',
   },
 
   // Ảnh banner hiện ở cuối tin nhắn điểm danh: tên file trong thư mục public (VD 'banner.png')
