@@ -1,0 +1,118 @@
+# ⚔️ Bot Bang Chiến — bản Vercel (miễn phí, chạy 24/7, không cần bật máy)
+
+Bot Discord điểm danh bang chiến + trang web xếp đội, chạy trên **Vercel** (miễn phí) với database **Neon** (miễn phí). Không cần thẻ ngân hàng, không cần máy chủ.
+
+**Cách hoạt động:** mỗi khi có người gõ lệnh hay bấm nút trong Discord, Discord gửi yêu cầu tới trang `https://<tên-bạn>.vercel.app/api/interactions`. Vercel chạy code xử lý rồi trả lời trong tích tắc, nên không cần máy nào bật 24/7.
+
+**Luồng sử dụng**
+
+1. Admin gõ `/diemdanh mo tieude:Bang chiến 20h thoigian:60` → bot đăng tin nhắn có nút **✅ Điểm danh**.
+2. Thành viên bấm **Điểm danh**. Lần đầu sẽ hiện form hỏi **nickname** + **môn phái**, lần sau bấm là xong. Tên hiện ngay trong danh sách trên tin nhắn.
+3. Admin mở trang web, xem danh sách (tự làm mới vài giây/lần), kéo thả xếp đội hoặc bấm **🎲 Chia tự động**.
+4. Bấm **Gửi lên Discord** để bot đăng kết quả xếp đội, có thể tag từng người.
+
+---
+
+## Cài đặt (khoảng 20–30 phút, làm một lần)
+
+### A. Tạo bot trên Discord
+
+1. Vào https://discord.com/developers/applications → **New Application** → đặt tên (VD: Bang Chiến) → Create.
+2. Trang **General Information**: copy và lưu lại **APPLICATION ID** và **PUBLIC KEY**.
+3. Trang **Bot** → **Reset Token** → copy **token** (chỉ hiện 1 lần, giữ bí mật).
+4. Trang **OAuth2 → URL Generator**:
+   - Scopes: tick `bot` và `applications.commands`
+   - Bot Permissions: tick `View Channels`, `Send Messages`, `Embed Links`, `Read Message History`
+   - Copy link ở cuối trang → mở trên trình duyệt → chọn server của bang → Authorize.
+5. Lấy **Server ID**: Discord → User Settings → Advanced → bật **Developer Mode** → chuột phải vào tên server → **Copy Server ID**.
+
+### B. Đưa code lên GitHub
+
+1. Tạo tài khoản ở https://github.com (nếu chưa có).
+2. Bấm **+** (góc trên phải) → **New repository** → tên `bot-bang-chien` → chọn **Private** → **Create repository**.
+3. Ở trang repo mới, bấm link **uploading an existing file**.
+4. Giải nén file zip, mở thư mục `bang-chien-vercel`, **chọn tất cả file và thư mục bên trong** (`api`, `lib`, `public`, `dev`, `config.js`, `package.json`, `package-lock.json`, `vercel.json`, `README.md`) rồi kéo thả vào trang GitHub → **Commit changes**.
+   > Không kéo thư mục `node_modules` nếu có.
+
+### C. Deploy lên Vercel
+
+1. Vào https://vercel.com → **Sign Up** → chọn **Hobby** → **Continue with GitHub**.
+2. **Add New… → Project** → chọn repo `bot-bang-chien` → **Import**.
+3. *Framework Preset*: để **Other**. Mở mục **Environment Variables** và thêm từng dòng:
+
+   | Key | Value |
+   |---|---|
+   | `DISCORD_TOKEN` | token ở bước A3 |
+   | `DISCORD_APPLICATION_ID` | Application ID ở bước A2 |
+   | `DISCORD_PUBLIC_KEY` | Public Key ở bước A2 |
+   | `GUILD_ID` | Server ID ở bước A5 |
+   | `ADMIN_PASSWORD` | mật khẩu vào trang web (tự đặt) |
+
+4. Bấm **Deploy**, đợi khoảng 1 phút.
+
+### D. Tạo database (Neon, miễn phí)
+
+1. Vào trang project trên Vercel → tab **Storage** → **Create Database** → chọn **Neon** (Serverless Postgres) → **Continue**.
+2. Region: chọn **US East (Washington, D.C.) — iad1** (cùng chỗ với Vercel cho nhanh). Plan: **Free**. → **Create**.
+3. Màn hình *Connect Project*: chọn project `bot-bang-chien`, tick đủ Development / Preview / Production → **Connect**. (Vercel tự thêm biến `DATABASE_URL`.)
+4. Sang tab **Deployments** → bấm **⋯** ở bản deploy mới nhất → **Redeploy** → Redeploy. *(Phải redeploy thì biến mới có hiệu lực.)*
+
+### E. Kết nối với Discord
+
+1. Ở trang project trên Vercel, mục **Domains** có địa chỉ dạng `bot-bang-chien-xxx.vercel.app`. Mở địa chỉ đó (dùng đúng địa chỉ này, không dùng link dài có mã ngẫu nhiên).
+2. Đăng nhập bằng `ADMIN_PASSWORD` → bảng **⚙️ Cài đặt** tự mở ra.
+3. Bấm **🚀 Tạo database & đăng ký lệnh Discord**. Các dòng chuyển thành ✅ là được.
+4. Bấm **Copy** ở dòng *Interactions Endpoint URL* → quay lại Discord Developer Portal → **General Information** → dán vào ô **Interactions Endpoint URL** → **Save Changes**.
+   Discord sẽ thử gọi tới trang của bạn; lưu thành công nghĩa là đã thông.
+5. Vào kênh Discord của bang, gõ `/diemdanh mo tieude:Test` để thử. 🎉
+
+---
+
+## Lệnh trong Discord
+
+| Lệnh | Ai dùng | Tác dụng |
+|---|---|---|
+| `/dangky` | Mọi người | Mở form đăng ký / sửa nickname + môn phái (hoặc điền luôn `nickname:` `monphai:`) |
+| `/hoso` | Mọi người | Xem thông tin mình đã đăng ký |
+| `/diemdanh mo tieude:… [thoigian:phút]` | Admin | Mở đợt điểm danh trong kênh hiện tại; có `thoigian` thì tự đóng |
+| `/diemdanh dong` | Admin | Đóng đợt đang mở gần nhất |
+| `/diemdanh web` | Admin | Lấy link trang xếp đội |
+
+Nút trên tin nhắn: **Điểm danh**, **Hủy**, **Sửa thông tin**, **Đóng** (chỉ admin hoặc người mở đợt).
+
+**Ai là admin?** Mặc định người có quyền *Manage Server*. Muốn cho role khác (Bang chủ, Phó bang) dùng `/diemdanh`: *Server Settings → Integrations → chọn bot → /diemdanh → Add Roles or Members*. Muốn role đó bấm được nút **Đóng** thì thêm biến `ADMIN_ROLE_ID` trên Vercel rồi Redeploy.
+
+## Sửa đổi sau này
+
+- **Sửa code / môn phái:** mở file trên GitHub (VD `config.js`) → bấm ✏️ → sửa → **Commit changes**. Vercel tự deploy lại sau khoảng 1 phút.
+- **Đổi danh sách môn phái:** sửa `config.js` như trên, đợi deploy xong rồi vào web → ⚙️ Cài đặt → **Đăng ký lại lệnh Discord** để lệnh `/dangky` cập nhật. Không đổi `id` của phái đã có người đăng ký.
+- **Đổi mật khẩu / biến:** Vercel → Settings → Environment Variables → sửa → Redeploy.
+
+## Lưu ý
+
+- Gói miễn phí của Neon sẽ "ngủ" khi lâu không dùng. Lần bấm đầu tiên sau thời gian dài có thể chậm hơn 1–2 giây; nếu Discord báo *"Tương tác này không thành công"* thì bấm lại là được.
+- Trang web tự làm mới mỗi 4 giây (không phải tức thì như bản chạy máy riêng).
+- Đợt có hẹn giờ tự đóng sẽ được đóng ngay khi có người bấm nút hoặc mở trang web sau thời điểm đó.
+- Gói Hobby của Vercel chỉ dành cho mục đích cá nhân, phi thương mại — bot cho bang là hợp lệ.
+
+## Chạy thử trên máy (không bắt buộc)
+
+```bash
+npm install
+npm run dev
+```
+Mở http://localhost:3000, mật khẩu `demo`. Không có `DATABASE_URL` thì dùng database tạm kèm dữ liệu mẫu, cứ vài giây có thêm người "điểm danh".
+
+## Cấu trúc thư mục
+
+```
+config.js            danh sách môn phái, số đội mặc định
+api/interactions.js  nơi Discord gửi lệnh/nút/form tới
+api/*.js             API cho trang web (đăng nhập, đợt điểm danh, xếp đội, cài đặt)
+lib/bot.js           xử lý lệnh, nút, form
+lib/discord.js       gọi Discord, dựng tin nhắn, kiểm tra chữ ký
+lib/store.js         đọc/ghi database
+lib/db.js            kết nối Neon Postgres
+public/              giao diện web
+dev/server.js        chạy thử trên máy
+```

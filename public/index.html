@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bang Chiến · Xếp đội</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="login" class="login hidden">
+    <form id="loginForm" class="login-box">
+      <div class="login-logo">⚔️</div>
+      <h1>Bang Chiến</h1>
+      <p class="muted">Nhập mật khẩu admin để vào trang xếp đội.</p>
+      <input type="password" id="pw" placeholder="Mật khẩu" autocomplete="current-password">
+      <button type="submit" class="primary">Vào</button>
+      <div id="loginErr" class="err"></div>
+    </form>
+  </div>
+
+  <div id="app" class="hidden">
+    <header class="top">
+      <div class="brand">⚔️ Bang Chiến</div>
+      <nav class="tabs">
+        <button data-tab="arrange" class="active">Xếp đội</button>
+        <button data-tab="players">Thành viên</button>
+      </nav>
+      <div class="spacer"></div>
+      <span id="botStatus" class="pill"></span>
+      <span id="live" class="live" title="Tự làm mới mỗi vài giây"></span>
+      <button id="logout" class="ghost small">Đăng xuất</button>
+    </header>
+
+    <section id="tab-arrange">
+      <div class="bar session-bar">
+        <select id="sessionSelect"></select>
+        <span id="sessionStatus" class="pill"></span>
+        <div class="spacer"></div>
+        <button id="toggleStatus"></button>
+        <button id="deleteSession" class="ghost danger">Xóa đợt</button>
+      </div>
+
+      <div id="sessionBody">
+        <div class="bar stats" id="stats"></div>
+
+        <div class="bar tools">
+          <input id="search" type="search" placeholder="🔍 Tìm nickname…">
+          <button id="addTeam">＋ Thêm đội</button>
+          <button id="autoBalance" title="Chia đều theo môn phái">🎲 Chia tự động</button>
+          <button id="resetTeams" class="ghost">Gỡ hết</button>
+          <div class="spacer"></div>
+          <span id="saveState" class="muted small-text"></span>
+          <button id="copyText">📋 Copy</button>
+          <label class="chk" title="Ping các thành viên đã được xếp đội"><input type="checkbox" id="mention"> Tag</label>
+          <button id="postDiscord" class="primary">Gửi lên Discord</button>
+        </div>
+        <div class="hint">Kéo thả thẻ để xếp đội · Trên điện thoại: chạm vào thẻ rồi chạm vào đội muốn chuyển tới · Bấm chip môn phái để lọc</div>
+
+        <div class="board">
+          <div id="pool"></div>
+          <div id="teams" class="teams"></div>
+        </div>
+      </div>
+
+      <div id="empty" class="empty hidden">
+        <div class="empty-icon">📭</div>
+        <p>Chưa có đợt điểm danh nào.</p>
+        <p class="muted">Gõ <code>/diemdanh mo</code> trong kênh Discord của bang để tạo.<br>Lần đầu dùng? Bấm <b>⚙️ Cài đặt</b> ở góc trên để hoàn tất kết nối với Discord.</p>
+      </div>
+    </section>
+
+    <section id="tab-players" class="hidden">
+      <div class="bar">
+        <input id="playerSearch" type="search" placeholder="🔍 Tìm nickname / Discord…">
+        <span id="playerCount" class="muted"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Nickname</th><th>Môn phái</th><th>Discord</th><th>Cập nhật</th></tr></thead>
+          <tbody id="playerRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <dialog id="setup" class="setup">
+    <div class="setup-head">
+      <h2>⚙️ Cài đặt</h2>
+      <button id="closeSetup" class="icon" title="Đóng">✕</button>
+    </div>
+    <div id="setupBody"></div>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
