@@ -94,7 +94,10 @@ input:focus, select:focus { outline: none; border-color: var(--accent); }
 }
 .col.over { border-color: var(--accent); background: var(--accent-soft); }
 .col.target { border-style: dashed; border-color: #e9b866; cursor: pointer; }
-.pool-col { position: sticky; top: 62px; max-height: calc(100vh - 76px); overflow: auto; }
+.board > #pool {                 /* cột Dự bị đi theo khi cuộn trang để kéo người xuống Đoàn 2 */
+  position: sticky; top: 64px; align-self: start; z-index: 2;
+  max-height: calc(100vh - 76px); overflow-y: auto; border-radius: 12px; overscroll-behavior: contain;
+}
 .col-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
 .col-title { font-weight: 700; flex: 1; padding: 4px 2px; }
 .team-name {
@@ -246,7 +249,7 @@ td .mp { font-size: 12px; padding: 2px 9px; border-radius: 999px; color: color-m
 }
 @media (max-width: 800px) {
   .board { grid-template-columns: 1fr; }
-  .pool-col { position: static; max-height: none; }
+  .board > #pool { position: static; max-height: none; overflow: visible; }
   #sessionSelect { min-width: 0; width: 100%; }
   .tabs button { padding: 8px 6px; }
   .brand { display: none; }
