@@ -327,13 +327,13 @@ function dropTarget(el, onDrop) {
   });
 }
 
-// ---- cột "Chưa xếp"
+// ---- cột "Dự bị" (người chưa có chỗ trong team)
 function poolColumn(pool) {
   const col = h('div', { class: `col pool-col${state.selected ? ' target' : ''}` },
-    h('div', { class: 'col-head' }, h('span', { class: 'col-title' }, 'Chưa xếp'), h('span', { class: 'count' }, pool.length)),
+    h('div', { class: 'col-head' }, h('span', { class: 'col-title' }, 'Dự bị'), h('span', { class: 'count' }, pool.length)),
     mixBar(pool),
     h('div', { class: 'list' }, pool.length ? pool.map(card)
-      : h('div', { class: 'placeholder' }, state.cur.attendees.length ? 'Đã xếp hết 🎉' : 'Chưa có ai điểm danh')));
+      : h('div', { class: 'placeholder' }, state.cur.attendees.length ? 'Không có ai dự bị' : 'Chưa có ai điểm danh')));
   dropTarget(col, (uid) => unassign(uid));
   col.addEventListener('click', (e) => {
     if (state.selected && !e.target.closest('.card, input, button, select')) unassign(state.selected);
@@ -452,7 +452,7 @@ function findSlot(uid) {
 
 const empty = () => ({ userId: null, note: '', ready: false });
 
-// Đặt người vào ô. Nếu ô đã có người: kéo từ ô khác → đổi chỗ; kéo từ "Chưa xếp" → người cũ về "Chưa xếp".
+// Đặt người vào ô. Nếu ô đã có người: kéo từ ô khác → đổi chỗ; kéo từ "Dự bị" → người cũ về "Dự bị".
 function placeInSlot(uid, t, si) {
   const target = t.slots[si];
   if (target.userId === uid) { state.selected = null; renderBoard(); return; }
@@ -501,7 +501,7 @@ function autoBalance() {
     .map((a) => ({ a, r: Math.random() }))
     .sort((x, y) => mpIndex(x.a.monPhai) - mpIndex(y.a.monPhai) || x.r - y.r)
     .map((x) => x.a);
-  if (!pool.length) return toast('Không còn ai chưa xếp.');
+  if (!pool.length) return toast('Danh sách dự bị đang trống.');
 
   let placed = 0;
   for (const a of pool) {
@@ -523,7 +523,7 @@ function autoBalance() {
   renderBoard();
   scheduleSave();
   toast(placed < pool.length
-    ? `Đã xếp ${placed} người. Hết ô trống, còn ${pool.length - placed} người chưa xếp.`
+    ? `Đã xếp ${placed} người. Hết ô trống, còn ${pool.length - placed} người ở dự bị.`
     : `Đã xếp ${placed} người vào các ô trống theo môn phái`);
 }
 
@@ -570,7 +570,7 @@ function teamsText() {
   });
   const assigned = new Set(c.teams.flatMap(teamMembers));
   const left = c.attendees.filter((a) => !assigned.has(a.userId)).sort(byMp);
-  if (left.length) out.push('', `Chưa xếp (${left.length}): ${left.map((a) => `${a.nickname} (${mpName(a.monPhai)})`).join(', ')}`);
+  if (left.length) out.push('', `Dự bị (${left.length}): ${left.map((a) => `${a.nickname} (${mpName(a.monPhai)})`).join(', ')}`);
   return out.join('\n');
 }
 
@@ -811,11 +811,11 @@ async function renderTeamsImage() {
     y += Math.ceil(teams.length / COLS) * (CARD_H + GAP);
   }
 
-  // người chưa xếp
+  // danh sách dự bị
   if (left.length) {
     ctx.font = `700 15px ${IMG_FONT}`;
     ctx.fillStyle = '#1f2532';
-    ctx.fillText(`Chưa xếp (${left.length})`, PAD, y + 22);
+    ctx.fillText(`Dự bị (${left.length})`, PAD, y + 22);
     ctx.font = `14px ${IMG_FONT}`;
     ctx.fillStyle = '#5b6474';
     leftLines.forEach((line, i) => ctx.fillText(line, PAD, y + 46 + i * 22));
@@ -875,7 +875,7 @@ $('#search').addEventListener('input', (e) => { state.search = e.target.value; r
 $('#playerSearch').addEventListener('input', renderPlayers);
 $('#autoBalance').addEventListener('click', autoBalance);
 $('#resetTeams').addEventListener('click', () => {
-  if (!state.cur.teams.some((t) => teamMembers(t).length) || !confirm('Đưa tất cả về mục Chưa xếp? (Làn và vai trò đội vẫn giữ)')) return;
+  if (!state.cur.teams.some((t) => teamMembers(t).length) || !confirm('Đưa tất cả về danh sách Dự bị? (Làn và vai trò đội vẫn giữ)')) return;
   state.cur.teams.forEach((t) => { t.slots = t.slots.map(empty); });
   renderBoard();
   scheduleSave();
