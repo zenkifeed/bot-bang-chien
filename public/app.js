@@ -588,6 +588,261 @@ async function copyText(text, msg = 'Đã copy danh sách đội') {
   toast(msg);
 }
 
+// ---------------------------------------------------------------- ảnh xếp đội (vẽ bằng canvas)
+const IMG_FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+
+function mixHex(a, b, t) {
+  const p = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16));
+  const [x, y] = [p(a), p(b)];
+  return `#${x.map((v, i) => Math.round(v * (1 - t) + y[i] * t).toString(16).padStart(2, '0')).join('')}`;
+}
+
+function loadImage(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+function fitText(ctx, text, maxW) {
+  if (ctx.measureText(text).width <= maxW) return text;
+  let t = text;
+  while (t.length > 1 && ctx.measureText(`${t}…`).width > maxW) t = t.slice(0, -1);
+  return `${t}…`;
+}
+
+function wrapText(ctx, text, maxW) {
+  const lines = [];
+  let line = '';
+  for (const word of text.split(' ')) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = word; } else line = test;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function pill(ctx, text, xRight, y, bg, fg) {
+  ctx.font = `600 12px ${IMG_FONT}`;
+  const w = ctx.measureText(text).width + 16;
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.roundRect(xRight - w, y, w, 22, 11); ctx.fill();
+  ctx.fillStyle = fg;
+  ctx.fillText(text, xRight - w + 8, y + 15);
+  return w;
+}
+
+async function renderTeamsImage() {
+  const c = state.cur;
+  const byId = new Map(c.attendees.map((a) => [a.userId, a]));
+  const groups = state.meta.groups
+    .map((g, gi) => ({ g, teams: c.teams.filter((t) => t.group === gi) }))
+    .filter((x) => x.teams.some((t) => teamMembers(t).length));
+  if (!groups.length) throw new Error('Chưa xếp ai vào team nào');
+  const assigned = new Set(c.teams.flatMap(teamMembers));
+  const left = c.attendees.filter((a) => !assigned.has(a.userId)).sort(byMp);
+
+  const S = 1.5;                       // độ nét
+  const PAD = 32, COLS = 5, GAP = 14, CARD_W = 290;
+  const W = PAD * 2 + COLS * CARD_W + (COLS - 1) * GAP;
+  const ROW_H = 46, ROW_GAP = 6, CARD_HEAD = 64;
+  const maxSlots = Math.max(...c.teams.map((t) => t.slots.length));
+  const CARD_H = CARD_HEAD + maxSlots * (ROW_H + ROW_GAP) + 6;
+  const HEADER = 116, GROUP_HEAD = 46;
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.font = `14px ${IMG_FONT}`;
+  const leftText = left.map((a) => `${a.nickname} (${mpName(a.monPhai)})`).join(' · ');
+  const leftLines = left.length ? wrapText(ctx, leftText, W - PAD * 2) : [];
+  const FOOT = (left.length ? 34 + leftLines.length * 22 : 0) + 44;
+  const H = HEADER + groups.reduce((n, x) => n + GROUP_HEAD + Math.ceil(x.teams.length / COLS) * (CARD_H + GAP), 0) + FOOT;
+
+  canvas.width = Math.round(W * S);
+  canvas.height = Math.round(H * S);
+  ctx.scale(S, S);
+  ctx.textBaseline = 'alphabetic';
+
+  // nền + huy hiệu mờ
+  ctx.fillStyle = '#eef1f5';
+  ctx.fillRect(0, 0, W, H);
+  const emblem = await loadImage('bg.svg');
+  if (emblem) {
+    const size = Math.min(W, H) * 0.8;
+    ctx.globalAlpha = 0.07;
+    ctx.drawImage(emblem, (W - size) / 2, (H - size) / 2, size, size);
+    ctx.globalAlpha = 1;
+  }
+
+  // tiêu đề
+  ctx.fillStyle = '#1f2532';
+  ctx.font = `800 32px ${IMG_FONT}`;
+  ctx.fillText(fitText(ctx, c.title, W - PAD * 2 - 380), PAD, 56);
+  ctx.font = `15px ${IMG_FONT}`;
+  ctx.fillStyle = '#6b7385';
+  const stamp = new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+  const sub = `${c.attendees.length} người điểm danh · ${assigned.size} đã xếp · ${stamp}`;
+  ctx.fillText(sub, W - PAD - ctx.measureText(sub).width, 54);
+
+  // chú thích màu phái
+  const counts = {};
+  for (const a of c.attendees) counts[a.monPhai] = (counts[a.monPhai] || 0) + 1;
+  let lx = PAD;
+  ctx.font = `600 14px ${IMG_FONT}`;
+  for (const m of state.meta.monPhai) {
+    const label = `${m.name} ${counts[m.id] || 0}`;
+    const w = ctx.measureText(label).width + 30;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.roundRect(lx, 74, w, 26, 13); ctx.fill();
+    ctx.strokeStyle = '#d9dee6'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = m.color;
+    ctx.beginPath(); ctx.arc(lx + 13, 87, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1f2532';
+    ctx.fillText(label, lx + 22, 92);
+    lx += w + 8;
+  }
+
+  let y = HEADER;
+  for (const { g, teams } of groups) {
+    // tên đoàn
+    const filled = teams.reduce((n, t) => n + teamMembers(t).length, 0);
+    const cap = teams.reduce((n, t) => n + t.slots.length, 0);
+    ctx.font = `800 20px ${IMG_FONT}`;
+    ctx.fillStyle = '#b45309';
+    ctx.fillText(g.name.toUpperCase(), PAD, y + 26);
+    const nameW = ctx.measureText(g.name.toUpperCase()).width;
+    ctx.font = `600 14px ${IMG_FONT}`;
+    const capText = `${filled}/${cap}`;
+    const capW = ctx.measureText(capText).width;
+    ctx.fillStyle = '#6b7385';
+    ctx.fillText(capText, W - PAD - capW, y + 25);
+    const grad = ctx.createLinearGradient(PAD + nameW + 14, 0, W - PAD - capW - 14, 0);
+    grad.addColorStop(0, 'rgba(217,119,6,.6)'); grad.addColorStop(1, 'rgba(217,119,6,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(PAD + nameW + 14, y + 19, W - PAD * 2 - nameW - capW - 28, 2);
+    y += GROUP_HEAD;
+
+    teams.forEach((t, ti) => {
+      const cx = PAD + (ti % COLS) * (CARD_W + GAP);
+      const cy = y + Math.floor(ti / COLS) * (CARD_H + GAP);
+      // thẻ team
+      ctx.save();
+      ctx.shadowColor = 'rgba(16,24,40,.08)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 2;
+      ctx.fillStyle = 'rgba(255,255,255,.94)';
+      ctx.beginPath(); ctx.roundRect(cx, cy, CARD_W, CARD_H, 12); ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = '#d9dee6'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(cx + 0.5, cy + 0.5, CARD_W - 1, CARD_H - 1, 12); ctx.stroke();
+
+      const members = teamMembers(t).map((id) => byId.get(id)).filter(Boolean);
+      ctx.font = `800 17px ${IMG_FONT}`;
+      ctx.fillStyle = '#1f2532';
+      let px = cx + CARD_W - 12;
+      if (t.role) px -= pill(ctx, t.role, px, cy + 12, '#fdf3e2', '#b45309') + 6;
+      if (t.lane) px -= pill(ctx, t.lane, px, cy + 12, '#e8f0fe', '#1d4ed8') + 6;
+      ctx.font = `800 17px ${IMG_FONT}`;
+      ctx.fillStyle = '#1f2532';
+      ctx.fillText(fitText(ctx, t.name.toUpperCase(), px - cx - 60), cx + 12, cy + 29);
+      ctx.font = `600 13px ${IMG_FONT}`;
+      ctx.fillStyle = '#6b7385';
+      ctx.fillText(`${members.length}/${t.slots.length}`, cx + 12, cy + 50);
+      // thanh tỉ lệ phái
+      const bx = cx + 52, bw = CARD_W - 64;
+      ctx.fillStyle = '#eef1f5';
+      ctx.beginPath(); ctx.roundRect(bx, cy + 43, bw, 5, 3); ctx.fill();
+      let off = 0;
+      for (const m of state.meta.monPhai) {
+        const n = members.filter((a) => a.monPhai === m.id).length;
+        if (!n) continue;
+        const w = (bw * n) / Math.max(1, members.length);
+        ctx.fillStyle = m.color;
+        ctx.fillRect(bx + off, cy + 43, w, 5);
+        off += w;
+      }
+
+      // các ô
+      t.slots.forEach((slot, si) => {
+        const rx = cx + 10, ry = cy + CARD_HEAD + si * (ROW_H + ROW_GAP), rw = CARD_W - 20;
+        const a = slot.userId ? byId.get(slot.userId) : null;
+        if (!a) {
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = '#cfd5de';
+          ctx.beginPath(); ctx.roundRect(rx + 0.5, ry + 0.5, rw - 1, ROW_H - 1, 8); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.font = `13px ${IMG_FONT}`;
+          ctx.fillStyle = '#a0a7b4';
+          ctx.fillText('Trống', rx + 14, ry + 28);
+          return;
+        }
+        const col = mpColor(a.monPhai);
+        ctx.fillStyle = mixHex(col, '#ffffff', 0.84);
+        ctx.beginPath(); ctx.roundRect(rx, ry, rw, ROW_H, 8); ctx.fill();
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.roundRect(rx, ry, 5, ROW_H, [8, 0, 0, 8]); ctx.fill();
+
+        let right = rx + rw - 10;
+        if (slot.ready) {
+          ctx.fillStyle = '#16a34a';
+          ctx.beginPath(); ctx.arc(right - 9, ry + ROW_H / 2, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(right - 13, ry + ROW_H / 2); ctx.lineTo(right - 10, ry + ROW_H / 2 + 3); ctx.lineTo(right - 5, ry + ROW_H / 2 - 3);
+          ctx.stroke();
+          right -= 24;
+        }
+        ctx.font = `600 12px ${IMG_FONT}`;
+        const mp = mpName(a.monPhai);
+        const mpW = ctx.measureText(mp).width;
+        ctx.fillStyle = mixHex(col, '#111827', 0.45);
+        ctx.fillText(mp, right - mpW, slot.note ? ry + 20 : ry + 28);
+
+        ctx.font = `700 16px ${IMG_FONT}`;
+        ctx.fillStyle = '#1f2532';
+        ctx.fillText(fitText(ctx, a.nickname, right - mpW - rx - 24), rx + 14, slot.note ? ry + 20 : ry + 29);
+        if (slot.note) {
+          ctx.font = `italic 12px ${IMG_FONT}`;
+          ctx.fillStyle = '#5b6474';
+          ctx.fillText(fitText(ctx, slot.note, right - rx - 20), rx + 14, ry + 37);
+        }
+      });
+    });
+    y += Math.ceil(teams.length / COLS) * (CARD_H + GAP);
+  }
+
+  // người chưa xếp
+  if (left.length) {
+    ctx.font = `700 15px ${IMG_FONT}`;
+    ctx.fillStyle = '#1f2532';
+    ctx.fillText(`Chưa xếp (${left.length})`, PAD, y + 22);
+    ctx.font = `14px ${IMG_FONT}`;
+    ctx.fillStyle = '#5b6474';
+    leftLines.forEach((line, i) => ctx.fillText(line, PAD, y + 46 + i * 22));
+    y += 34 + leftLines.length * 22;
+  }
+  ctx.font = `12px ${IMG_FONT}`;
+  ctx.fillStyle = '#a0a7b4';
+  const brand = 'Bang Chiến · bảng xếp đội';
+  ctx.fillText(brand, W - PAD - ctx.measureText(brand).width, H - 16);
+
+  return canvas;
+}
+
+const canvasToBlob = (canvas) => new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+
+async function downloadImage() {
+  try {
+    if (state.saveTimer) { clearTimeout(state.saveTimer); await save(); }
+    const blob = await canvasToBlob(await renderTeamsImage());
+    const a = h('a', { href: URL.createObjectURL(blob), download: `xep-doi-${state.cur.id}.png` });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (err) { toast(err.message, true); }
+}
+
 // ---------------------------------------------------------------- tab Thành viên
 async function loadPlayers() {
   state.players = await api('GET', '/api/players');
@@ -626,16 +881,23 @@ $('#resetTeams').addEventListener('click', () => {
   scheduleSave();
 });
 $('#copyText').addEventListener('click', () => copyText(teamsText()));
+$('#downloadImage').addEventListener('click', downloadImage);
 
 $('#postDiscord').addEventListener('click', async () => {
   const mention = $('#mention').checked;
-  if (!confirm(`Gửi kết quả xếp đội vào kênh Discord${mention ? ' và TAG tất cả thành viên đã xếp' : ''}?`)) return;
+  if (!confirm(`Gửi ảnh xếp đội vào kênh Discord${mention ? ' và TAG tất cả thành viên đã xếp' : ''}?`)) return;
   const btn = $('#postDiscord');
   btn.disabled = true;
   try {
     if (state.saveTimer) { clearTimeout(state.saveTimer); await save(); }
-    await api('POST', sessionUrl(state.cur.id, '&action=post-teams'), { mention });
-    toast('✅ Đã gửi lên Discord');
+    const blob = await canvasToBlob(await renderTeamsImage());
+    const res = await fetch(sessionUrl(state.cur.id, `&action=post-image${mention ? '&mention=1' : ''}`), {
+      method: 'POST', headers: { 'Content-Type': 'image/png' }, body: blob,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) { showLogin(); throw new Error('Chưa đăng nhập'); }
+    if (!res.ok) throw new Error(data.error || res.statusText);
+    toast('✅ Đã gửi ảnh xếp đội lên Discord');
   } catch (err) { toast(err.message, true); }
   finally { btn.disabled = false; }
 });
