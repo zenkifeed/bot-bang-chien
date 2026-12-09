@@ -25,7 +25,7 @@ if (!dbUrl()) {
 }
 
 // Discord giả cho dữ liệu mẫu, để thử nút "Đồng bộ Discord": vài người đã rời server,
-// vài người còn ở server nhưng không xem được kênh #chat-saber.
+// vài người còn ở server nhưng không xem được kênh 💬﹕chat⋅saber.
 function fakeDiscord() {
   process.env.DISCORD_TOKEN = 'dev-fake';
   process.env.GUILD_ID ||= 'g';
@@ -35,7 +35,7 @@ function fakeDiscord() {
   ] };
   const channels = [
     { id: 'c1', type: 0, name: 'thong-bao', permission_overwrites: [] },
-    { id: 'c2', type: 0, name: '💬・chat-saber', permission_overwrites: [
+    { id: 'c2', type: 0, name: '💬﹕chat⋅saber', permission_overwrites: [
       { id: 'g', type: 0, allow: '0', deny: VIEW }, { id: 'saber', type: 0, allow: VIEW, deny: '0' },
       { id: '100040', type: 1, allow: '0', deny: VIEW }, // bị chặn riêng khỏi kênh
     ] },
