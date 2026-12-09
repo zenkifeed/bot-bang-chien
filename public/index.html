@@ -82,6 +82,7 @@
         <span id="playerCount" class="muted"></span>
         <div class="spacer"></div>
         <button id="deletePlayers" class="danger hidden">🗑 Xóa đã chọn</button>
+        <button id="syncPlayers" title="Xóa những người đã rời server hoặc không còn xem được kênh chat của bang">🔄 Đồng bộ Discord</button>
       </div>
       <div id="playerSummary" class="psum"></div>
       <div class="table-wrap">
@@ -117,6 +118,14 @@
         <button id="cloneGo" class="primary">Lấy đội hình</button>
       </div>
     </div>
+  </dialog>
+
+  <dialog id="syncDlg" class="setup">
+    <div class="setup-head">
+      <h2>🔄 Đồng bộ thành viên với Discord</h2>
+      <button class="icon" onclick="this.closest('dialog').close()" title="Đóng">✕</button>
+    </div>
+    <div id="syncBody"></div>
   </dialog>
 
   <div id="toast" class="toast"></div>

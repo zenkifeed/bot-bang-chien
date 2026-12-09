@@ -223,8 +223,8 @@ td .mp { font-size: 12px; padding: 2px 9px; border-radius: 999px; color: color-m
 .copy-row { display: flex; gap: 8px; align-items: center; }
 .copy-row code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; padding: 8px 10px; }
 
-#cloneBody { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
-#cloneBody p { margin: 0; line-height: 1.5; }
+#cloneBody, #syncBody { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
+#cloneBody p, #syncBody p { margin: 0; line-height: 1.5; }
 .field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 13px; }
 .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .busy-head { margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--line); }
@@ -289,3 +289,15 @@ td .mp { font-size: 12px; padding: 2px 9px; border-radius: 999px; color: color-m
   .tabs button { padding: 8px 6px; }
   .brand { display: none; }
 }
+
+/* ---------- đồng bộ Discord ---------- */
+#syncDlg { width: min(640px, 94vw); }
+.sync-list { max-height: 52vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+.sync-row { display: grid; grid-template-columns: 22px 1fr auto auto auto; align-items: center; gap: 10px; padding: 7px 12px; border-bottom: 1px solid var(--line, #eef0f3); cursor: pointer; }
+.sync-row:last-child { border-bottom: 0; }
+.sync-row:hover { background: rgba(0,0,0,.03); }
+.sync-reason { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #fde8e8; color: #b42318; white-space: nowrap; }
+.sync-reason.noaccess { background: #fff4e5; color: #b54708; }
+.sync-ok { color: #15803d; font-weight: 600; }
+.sync-err { color: var(--red); }
+button.danger-fill { background: var(--red); border-color: var(--red); color: #fff; }

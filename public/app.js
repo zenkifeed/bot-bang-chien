@@ -1048,6 +1048,55 @@ async function deletePlayers(list) {
   } catch (err) { toast(err.message, true); }
 }
 
+// ---------------------------------------------------------------- đồng bộ với Discord
+const SYNC_REASON = { left: 'Đã rời server', noaccess: 'Không xem được kênh' };
+
+async function openSync() {
+  const body = $('#syncBody');
+  body.replaceChildren(h('p', { class: 'muted' }, '⏳ Đang hỏi Discord danh sách thành viên…'));
+  $('#syncDlg').showModal();
+  let p;
+  try { p = await api('GET', '/api/sync'); } catch (err) {
+    body.replaceChildren(h('p', { class: 'sync-err' }, `⚠️ ${err.message}`),
+      h('div', { class: 'dlg-actions' }, h('button', { class: 'ghost', onclick: () => $('#syncDlg').close() }, 'Đóng')));
+    return;
+  }
+  const head = h('p', {}, 'Kênh kiểm tra: ', h('b', {}, `#${p.channel.name}`), ` · ${p.total} người đăng ký · `,
+    h('b', {}, p.keep), ' người còn ở server và xem được kênh.');
+  if (!p.remove.length) {
+    body.replaceChildren(head, h('p', { class: 'sync-ok' }, '✅ Danh sách đã khớp, không cần xóa ai.'),
+      h('div', { class: 'dlg-actions' }, h('button', { class: 'primary', onclick: () => $('#syncDlg').close() }, 'Xong')));
+    return;
+  }
+  const picked = new Set(p.remove.map((r) => r.userId));
+  const go = h('button', { class: 'primary danger-fill' });
+  const refresh = () => { go.textContent = `🗑 Xóa ${picked.size} người`; go.disabled = !picked.size; };
+  const rows = p.remove.map((r) => h('label', { class: 'sync-row' },
+    h('input', { type: 'checkbox', checked: true, onchange: (e) => { if (e.target.checked) picked.add(r.userId); else picked.delete(r.userId); refresh(); } }),
+    h('b', {}, r.nickname),
+    h('span', { class: 'mp', style: `--mp:${mpColor(r.monPhai)}` }, mpName(r.monPhai)),
+    h('span', { class: 'muted' }, r.username ? `@${r.username}` : ''),
+    h('span', { class: `sync-reason ${r.reason}` }, SYNC_REASON[r.reason] || r.reason)));
+  go.addEventListener('click', async () => {
+    go.disabled = true;
+    go.textContent = '⏳ Đang xóa…';
+    try {
+      const r = await api('POST', '/api/sync', { userIds: [...picked] });
+      for (const x of r.removed) state.pickedPlayers.delete(x.userId);
+      toast(`Đã xóa ${r.deleted} thành viên không còn trong kênh`);
+      if (r.warn) toast(`Đã xóa, nhưng chưa cập nhật được tin nhắn Discord: ${r.warn}`, true);
+      $('#syncDlg').close();
+      await loadPlayers();
+      if (state.cur) await reloadCurrent().catch(() => {});
+    } catch (err) { toast(err.message, true); refresh(); }
+  });
+  refresh();
+  body.replaceChildren(head,
+    h('p', { class: 'muted small-text' }, `Những người dưới đây sẽ bị xóa khỏi danh sách thành viên và gỡ khỏi các đợt điểm danh. Bỏ tích nếu muốn giữ lại ai. Họ vẫn đăng ký lại được nếu quay lại.`),
+    h('div', { class: 'sync-list' }, rows),
+    h('div', { class: 'dlg-actions' }, h('button', { class: 'ghost', onclick: () => $('#syncDlg').close() }, 'Hủy'), go));
+}
+
 // ---------------------------------------------------------------- sự kiện nút
 document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', async () => {
   if (state.tab === b.dataset.tab) return;
@@ -1071,6 +1120,7 @@ $('#selectAllPlayers').addEventListener('change', (e) => {
   for (const p of visiblePlayers()) { if (e.target.checked) state.pickedPlayers.add(p.userId); else state.pickedPlayers.delete(p.userId); }
   renderPlayers();
 });
+$('#syncPlayers').addEventListener('click', openSync);
 $('#deletePlayers').addEventListener('click', () => deletePlayers(state.players.filter((p) => state.pickedPlayers.has(p.userId))));
 $('#autoBalance').addEventListener('click', autoBalance);
 $('#resetTeams').addEventListener('click', () => {

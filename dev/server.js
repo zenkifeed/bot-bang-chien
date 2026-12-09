@@ -21,6 +21,43 @@ if (!dbUrl()) {
   await ensureSchema();
   await seed();
   console.log('[dev] Đang dùng database tạm trong bộ nhớ (dữ liệu mẫu, mất khi tắt).');
+  if (!process.env.DISCORD_TOKEN) fakeDiscord();
+}
+
+// Discord giả cho dữ liệu mẫu, để thử nút "Đồng bộ Discord": vài người đã rời server,
+// vài người còn ở server nhưng không xem được kênh #chat-saber.
+function fakeDiscord() {
+  process.env.DISCORD_TOKEN = 'dev-fake';
+  process.env.GUILD_ID ||= 'g';
+  const VIEW = String(1 << 10);
+  const guild = { id: 'g', owner_id: 'owner', roles: [
+    { id: 'g', permissions: VIEW }, { id: 'saber', permissions: '0' }, { id: 'admin', permissions: '8' },
+  ] };
+  const channels = [
+    { id: 'c1', type: 0, name: 'thong-bao', permission_overwrites: [] },
+    { id: 'c2', type: 0, name: '💬・chat-saber', permission_overwrites: [
+      { id: 'g', type: 0, allow: '0', deny: VIEW }, { id: 'saber', type: 0, allow: VIEW, deny: '0' },
+      { id: '100040', type: 1, allow: '0', deny: VIEW }, // bị chặn riêng khỏi kênh
+    ] },
+  ];
+  const left = new Set(['100005', '100017', '100052']);
+  const noRole = new Set(['100030', '100044']);
+  const members = Array.from({ length: 60 }, (_, i) => String(100000 + i)).filter((id) => !left.has(id))
+    .map((id) => ({ user: { id }, roles: noRole.has(id) ? [] : id === '100001' ? ['admin'] : ['saber'] }));
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const u = new URL(String(url));
+    if (u.hostname !== 'discord.com') return realFetch(url, init);
+    const p = u.pathname.replace('/api/v10', '');
+    const ok = (d) => new Response(JSON.stringify(d), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const no = (code) => new Response(JSON.stringify({ message: 'Unknown', code }), { status: 404 });
+    await new Promise((r) => setTimeout(r, 300));
+    if (p === '/guilds/g') return ok(guild);
+    if (p === '/guilds/g/channels') return ok(channels);
+    if (p === '/guilds/g/members') return ok(members); // < 1000 → 1 trang
+    return no(0);
+  };
+  console.log('[dev] Dùng Discord giả cho nút Đồng bộ (đặt DISCORD_TOKEN trong .env để dùng thật).');
 }
 
 async function seed() {

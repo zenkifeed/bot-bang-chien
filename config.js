@@ -55,4 +55,9 @@ export default {
 
   // Độ dài tối đa của nickname
   maxNicknameLength: 32,
+
+  // Lệnh đồng bộ (/dongbo hoặc nút trên web): ai đã rời server hoặc không xem được kênh này
+  // thì bị xóa khỏi danh sách thành viên. Tìm kênh theo tên (chứa chữ này); muốn chắc chắn thì
+  // đặt biến môi trường SYNC_CHANNEL_ID = ID kênh.
+  syncChannelName: 'chat-saber',
 };

@@ -78,8 +78,16 @@ Bot Discord điểm danh bang chiến + trang web xếp đội, chạy trên **V
 | `/diemdanh mo tieude:… [thoigian:phút]` | Admin | Mở đợt điểm danh trong kênh hiện tại; có `thoigian` thì tự đóng |
 | `/diemdanh dong` | Admin | Đóng đợt đang mở gần nhất |
 | `/diemdanh web` | Admin | Lấy link trang xếp đội |
+| `/dongbo` | Admin | Đồng bộ danh sách thành viên: liệt kê ai đã rời server hoặc không còn xem được kênh `chat-saber`, bấm xác nhận thì xóa họ |
 
-Nút trên tin nhắn: **✅ Điểm danh**, **🙅 Báo bận**, **Hủy**, **✏️ Sửa thông tin**. Không có nút Đóng trên tin nhắn — admin đóng bằng `/diemdanh dong` hoặc trên web.
+**Đồng bộ thành viên** (`/dongbo` trong Discord, hoặc nút **🔄 Đồng bộ Discord** ở tab Thành viên trên web):
+- Bot kiểm tra từng người đã đăng ký: **đã rời server** hoặc **không xem được kênh chat của bang** (tức là không tag được họ ở kênh đó) thì đưa vào danh sách xóa. Luôn hiện danh sách để xem trước — chỉ xóa khi bấm xác nhận; trên web có thể bỏ tích ai muốn giữ.
+- Kênh mặc định tìm theo tên `chat-saber` (sửa `syncChannelName` trong `config.js`). Muốn chắc chắn thì đặt biến **`SYNC_CHANNEL_ID`** = ID kênh (chuột phải kênh → Copy Channel ID). Bot phải có quyền xem kênh này.
+- Nên bật **Server Members Intent** (Developer Portal → Bot → Privileged Gateway Intents) để kiểm tra nhanh. Không bật vẫn chạy được, chỉ chậm hơn vì bot hỏi từng người.
+- Nếu kết quả định xóa từ 90% danh sách trở lên, bot tự dừng (thường do nhầm kênh / thiếu quyền) và không xóa ai.
+- Người bị xóa vẫn đăng ký lại được bằng `/dangky` hoặc nút Điểm danh.
+
+Nút trên tin nhắn: **✅ Điểm danh**, **🙅 Báo bận**, **✏️ Sửa thông tin**. Không có nút Đóng trên tin nhắn — admin đóng bằng `/diemdanh dong` hoặc trên web.
 
 **Ai là admin?**
 - Nên đặt biến **`ADMIN_ROLE_ID`** trên Vercel (ID của role Bang chủ/Phó bang; bật Developer Mode → Server Settings → Roles → chuột phải role → Copy Role ID) rồi Redeploy. Khi đó **chỉ người có role này** dùng được `/diemdanh`, kể cả khi server cấp quyền rộng cho mọi người.
@@ -124,6 +132,7 @@ lib/bot.js           xử lý lệnh, nút, form
 lib/discord.js       gọi Discord, dựng tin nhắn, kiểm tra chữ ký
 lib/store.js         đọc/ghi database
 lib/teams.js         cấu trúc Đoàn → Team → ô
+lib/sync.js          đồng bộ thành viên với Discord (/dongbo)
 lib/db.js            kết nối Neon Postgres
 public/              giao diện web
 dev/server.js        chạy thử trên máy
