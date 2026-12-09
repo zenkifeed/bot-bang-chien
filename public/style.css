@@ -298,6 +298,9 @@ td .mp { font-size: 12px; padding: 2px 9px; border-radius: 999px; color: color-m
 .sync-row:hover { background: rgba(0,0,0,.03); }
 .sync-reason { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #fde8e8; color: #b42318; white-space: nowrap; }
 .sync-reason.noaccess { background: #fff4e5; color: #b54708; }
+.sync-reason.back { background: #e7f6ec; color: #15803d; }
+.sync-h { margin: 4px 0 0; font-size: 14px; color: var(--red); }
+.sync-h.back { color: #15803d; }
 .sync-ok { color: #15803d; font-weight: 600; }
 .sync-err { color: var(--red); }
 button.danger-fill { background: var(--red); border-color: var(--red); color: #fff; }

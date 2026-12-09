@@ -1036,8 +1036,9 @@ function renderPlayers() {
 async function deletePlayers(list) {
   if (!list.length) return;
   const names = list.slice(0, 8).map((p) => p.nickname).join(', ') + (list.length > 8 ? ` và ${list.length - 8} người khác` : '');
-  if (!confirm(`Xóa ${list.length} thành viên: ${names}?\n\nHồ sơ (nickname, môn phái) sẽ bị xóa và họ bị gỡ khỏi mọi đợt điểm danh. `
-    + 'Họ vẫn có thể đăng ký lại bằng /dangky hoặc nút Điểm danh.')) return;
+  if (!confirm(`Xóa ${list.length} thành viên: ${names}?\n\nHọ bị ẩn khỏi danh sách và gỡ khỏi mọi đợt điểm danh. `
+    + 'Hồ sơ vẫn được giữ: nếu họ còn xem được kênh chat của bang thì lần bấm "Đồng bộ Discord" sau sẽ khôi phục. '
+    + 'Họ cũng có thể tự đăng ký lại bằng /dangky hoặc nút Điểm danh.')) return;
   try {
     const r = await api('DELETE', '/api/players', { userIds: list.map((p) => p.userId) });
     for (const p of list) state.pickedPlayers.delete(p.userId);
@@ -1049,52 +1050,68 @@ async function deletePlayers(list) {
 }
 
 // ---------------------------------------------------------------- đồng bộ với Discord
-const SYNC_REASON = { left: 'Đã rời server', noaccess: 'Không xem được kênh' };
+const SYNC_REASON = { left: 'Đã rời server', noaccess: 'Không xem được kênh', back: 'Vẫn ở kênh' };
 
 async function openSync() {
   const body = $('#syncBody');
+  const close = () => $('#syncDlg').close();
   body.replaceChildren(h('p', { class: 'muted' }, '⏳ Đang hỏi Discord danh sách thành viên…'));
   $('#syncDlg').showModal();
   let p;
   try { p = await api('GET', '/api/sync'); } catch (err) {
     body.replaceChildren(h('p', { class: 'sync-err' }, `⚠️ ${err.message}`),
-      h('div', { class: 'dlg-actions' }, h('button', { class: 'ghost', onclick: () => $('#syncDlg').close() }, 'Đóng')));
+      h('div', { class: 'dlg-actions' }, h('button', { class: 'ghost', onclick: close }, 'Đóng')));
     return;
   }
   const head = h('p', {}, 'Kênh kiểm tra: ', h('b', {}, `#${p.channel.name}`), ` · ${p.total} người đăng ký · `,
     h('b', {}, p.keep), ' người còn ở server và xem được kênh.');
-  if (!p.remove.length) {
-    body.replaceChildren(head, h('p', { class: 'sync-ok' }, '✅ Danh sách đã khớp, không cần xóa ai.'),
-      h('div', { class: 'dlg-actions' }, h('button', { class: 'primary', onclick: () => $('#syncDlg').close() }, 'Xong')));
+  if (!p.remove.length && !p.restore.length) {
+    body.replaceChildren(head, h('p', { class: 'sync-ok' }, '✅ Danh sách đã khớp, không cần thay đổi.'),
+      h('div', { class: 'dlg-actions' }, h('button', { class: 'primary', onclick: close }, 'Xong')));
     return;
   }
-  const picked = new Set(p.remove.map((r) => r.userId));
-  const go = h('button', { class: 'primary danger-fill' });
-  const refresh = () => { go.textContent = `🗑 Xóa ${picked.size} người`; go.disabled = !picked.size; };
-  const rows = p.remove.map((r) => h('label', { class: 'sync-row' },
+  const pickRemove = new Set(p.remove.map((r) => r.userId));
+  const pickRestore = new Set(p.restore.map((r) => r.userId));
+  const go = h('button', { class: 'primary' });
+  const refresh = () => {
+    const parts = [pickRestore.size && `khôi phục ${pickRestore.size}`, pickRemove.size && `xóa ${pickRemove.size}`].filter(Boolean);
+    go.textContent = parts.length ? `✅ Xác nhận: ${parts.join(' · ')}` : 'Chưa chọn ai';
+    go.disabled = !parts.length;
+    go.classList.toggle('danger-fill', pickRemove.size > 0);
+  };
+  const rowsOf = (list, picked) => list.map((r) => h('label', { class: 'sync-row' },
     h('input', { type: 'checkbox', checked: true, onchange: (e) => { if (e.target.checked) picked.add(r.userId); else picked.delete(r.userId); refresh(); } }),
     h('b', {}, r.nickname),
     h('span', { class: 'mp', style: `--mp:${mpColor(r.monPhai)}` }, mpName(r.monPhai)),
     h('span', { class: 'muted' }, r.username ? `@${r.username}` : ''),
     h('span', { class: `sync-reason ${r.reason}` }, SYNC_REASON[r.reason] || r.reason)));
+  const sections = [];
+  if (p.restore.length) {
+    sections.push(h('h3', { class: 'sync-h back' }, `♻️ Khôi phục ${p.restore.length} người`),
+      h('p', { class: 'muted small-text' }, 'Từng bị xóa nhưng vẫn ở server và xem được kênh. Đưa trở lại danh sách với nickname, môn phái, vai trò cũ.'),
+      h('div', { class: 'sync-list' }, rowsOf(p.restore, pickRestore)));
+  }
+  if (p.remove.length) {
+    sections.push(h('h3', { class: 'sync-h' }, `🗑 Xóa ${p.remove.length} người`),
+      h('p', { class: 'muted small-text' }, 'Đã rời server hoặc không xem được kênh. Ẩn khỏi danh sách và gỡ khỏi các đợt điểm danh; nếu họ quay lại kênh, lần đồng bộ sau sẽ khôi phục.'),
+      h('div', { class: 'sync-list' }, rowsOf(p.remove, pickRemove)));
+  }
   go.addEventListener('click', async () => {
     go.disabled = true;
-    go.textContent = '⏳ Đang xóa…';
+    go.textContent = '⏳ Đang áp dụng…';
     try {
-      const r = await api('POST', '/api/sync', { userIds: [...picked] });
+      const r = await api('POST', '/api/sync', { userIds: [...pickRemove], restoreIds: [...pickRestore] });
       for (const x of r.removed) state.pickedPlayers.delete(x.userId);
-      toast(`Đã xóa ${r.deleted} thành viên không còn trong kênh`);
-      if (r.warn) toast(`Đã xóa, nhưng chưa cập nhật được tin nhắn Discord: ${r.warn}`, true);
-      $('#syncDlg').close();
+      toast([r.restored && `Đã khôi phục ${r.restored}`, r.deleted && `đã xóa ${r.deleted}`].filter(Boolean).join(', ') + ' thành viên');
+      if (r.warn) toast(`Chưa cập nhật được tin nhắn Discord: ${r.warn}`, true);
+      close();
       await loadPlayers();
       if (state.cur) await reloadCurrent().catch(() => {});
     } catch (err) { toast(err.message, true); refresh(); }
   });
   refresh();
-  body.replaceChildren(head,
-    h('p', { class: 'muted small-text' }, `Những người dưới đây sẽ bị xóa khỏi danh sách thành viên và gỡ khỏi các đợt điểm danh. Bỏ tích nếu muốn giữ lại ai. Họ vẫn đăng ký lại được nếu quay lại.`),
-    h('div', { class: 'sync-list' }, rows),
-    h('div', { class: 'dlg-actions' }, h('button', { class: 'ghost', onclick: () => $('#syncDlg').close() }, 'Hủy'), go));
+  body.replaceChildren(head, ...sections,
+    h('div', { class: 'dlg-actions' }, h('button', { class: 'ghost', onclick: close }, 'Hủy'), go));
 }
 
 // ---------------------------------------------------------------- sự kiện nút
