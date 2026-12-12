@@ -11,6 +11,12 @@ Bot Discord điểm danh bang chiến + trang web xếp đội, chạy trên **V
 3. Admin mở trang web, xem danh sách (tự làm mới vài giây/lần) và xếp vào **Đoàn 1 / Đoàn 2** (mỗi đoàn 5 team × 6 ô): bấm **📥 Lấy đội hình đợt trước** để chép đội hình tuần trước, rồi kéo thả chỉnh lại hoặc bấm **🎲 Xếp tự động** cho người mới. Mỗi team chọn được **Làn** và **Vai trò đội**; mỗi người có ô ghi chú **Kỹ năng/Skill**. Người chưa vào team nằm ở cột **Dự bị**, người báo bận hiện riêng bên dưới.
    Tab **Đội hình chính thức** là đội hình cố định của bang, xếp từ toàn bộ thành viên đã đăng ký; mỗi trận vào tab Xếp đội bấm **📥 Lấy đội hình…** → **⭐ Đội hình chính thức** (ai đã điểm danh vào đúng chỗ, ai bận/chưa điểm danh để trống, bấm lại để thêm người điểm danh muộn). Tab **Thành viên** có bảng tổng hợp số người theo từng phái và vai trò mong muốn (bấm thẻ phái để lọc).
 4. Bấm **Gửi lên Discord** để bot đăng **ảnh** bảng xếp đội, có thể tag từng người. Nút **🖼️ Tải ảnh** để lưu ảnh về máy.
+5. Tab **🗺️ Sa bàn**: bản đồ bang chiến dựng thành bàn cát 3D (tháp 2 phe, nhà chính, tên địa điểm) để bày chiến thuật:
+   - Chọn **Phe ta** (Xanh/Đỏ) và nguồn team (**Đội hình chính thức** hoặc một đợt điểm danh). Kéo team ở cột trái thả vào bản đồ (hoặc bấm team rồi chạm bản đồ) để cắm cờ của team đó; cờ hiện tên team và số người, bấm vào cờ để xem danh sách thành viên.
+   - **＋ Cờ xanh / ＋ Cờ đỏ** để cắm cờ tự do (VD vị trí địch), đặt tên tùy ý. **➜ Mũi tên** để vẽ hướng đi.
+   - Kéo cờ để di chuyển · chuột trái xoay bàn, chuột phải kéo, lăn chuột zoom · **🎥 3D / ⬇️ Từ trên** đổi góc nhìn · Delete xóa cờ đang chọn.
+   - Lưu tự động; tạo nhiều **phương án** (＋ Mới, ⧉ Nhân bản). **🖼️ Tải ảnh** lưu ảnh sa bàn; **Gửi lên Discord** gửi ảnh vào kênh của đợt điểm danh đang chọn làm nguồn.
+   - Đổi bản đồ: thay file `public/sa-ban.jpg`; vị trí tháp nằm ở đầu file `public/sa-ban.js` (tính theo pixel trên ảnh 950×531).
 
 ---
 
@@ -109,6 +115,7 @@ Nút trên tin nhắn: **✅ Điểm danh**, **🙅 Báo bận**, **✏️ Sửa
 - Trang web tự làm mới mỗi 4 giây (không phải tức thì như bản chạy máy riêng).
 - Đợt có hẹn giờ tự đóng sẽ được đóng ngay khi có người bấm nút hoặc mở trang web sau thời điểm đó.
 - Gói Hobby của Vercel chỉ dành cho mục đích cá nhân, phi thương mại — bot cho bang là hợp lệ.
+- Gói Hobby cho tối đa **12 file trong thư mục `api/`** (mỗi file là một hàm). Hiện đang dùng 11, thêm tính năng mới nên gộp vào file có sẵn.
 
 ## Cập nhật lên bản mới
 
@@ -136,5 +143,7 @@ lib/teams.js         cấu trúc Đoàn → Team → ô
 lib/sync.js          đồng bộ thành viên với Discord (/dongbo)
 lib/db.js            kết nối Neon Postgres
 public/              giao diện web
+public/sa-ban.js     sa bàn 3D (tải khi mở tab Sa bàn); bản đồ: public/sa-ban.jpg
+public/vendor/       thư viện three.js (vẽ 3D, giấy phép MIT)
 dev/server.js        chạy thử trên máy
 ```

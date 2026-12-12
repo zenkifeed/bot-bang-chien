@@ -208,6 +208,8 @@ function startPolling() {
         if (tick % 3 === 0) await refreshList();
       } else if (state.tab === 'demo') {
         if (tick % 3 === 0) await reloadCurrent();
+      } else if (state.tab === 'saban') {
+        if (tick % 6 === 0) state.sessions = await api('GET', '/api/sessions');
       } else if (tick % 3 === 0) {
         await loadPlayers();
       }
@@ -1114,6 +1116,18 @@ async function openSync() {
     h('div', { class: 'dlg-actions' }, h('button', { class: 'ghost', onclick: close }, 'Hủy'), go));
 }
 
+// ---------------------------------------------------------------- sa bàn 3D (tải khi mở tab)
+async function openSaban() {
+  if (!state.saban) {
+    $('#sbHint').textContent = '⏳ Đang tải sa bàn 3D…';
+    if (!state.sessions.length) state.sessions = await api('GET', '/api/sessions').catch(() => []);
+    const mod = await import('./sa-ban.js');
+    await mod.init({ api, h, toast, meta: state.meta, mpColor, mpName, sessions: () => state.sessions });
+    state.saban = mod;
+  }
+  state.saban.show();
+}
+
 // ---------------------------------------------------------------- sự kiện nút
 document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', async () => {
   if (state.tab === b.dataset.tab) return;
@@ -1121,10 +1135,13 @@ document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('cli
   state.tab = b.dataset.tab;
   state.selected = null;
   document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('active', x === b));
-  $('#tab-arrange').classList.toggle('hidden', state.tab === 'players');
+  $('#tab-arrange').classList.toggle('hidden', state.tab === 'players' || state.tab === 'saban');
   $('#tab-players').classList.toggle('hidden', state.tab !== 'players');
+  $('#tab-saban').classList.toggle('hidden', state.tab !== 'saban');
+  if (state.tab !== 'saban') state.saban?.hide();
   try {
-    if (state.tab === 'players') await loadPlayers();
+    if (state.tab === 'saban') await openSaban();
+    else if (state.tab === 'players') await loadPlayers();
     else if (state.tab === 'demo') await loadDemo();
     else { state.mode = 'session'; state.cur = null; await loadSessions(state.lastSessionId); }
   } catch (err) { toast(err.message, true); }

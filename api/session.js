@@ -6,8 +6,9 @@
 //   POST   ?action=remove {userId}
 //   POST   ?action=post-teams {mention}
 //   POST   ?action=post-image&mention=1  (thân là ảnh PNG)
+//   POST   ?action=post-image&kind=board&name=…  (ảnh sa bàn chiến thuật)
 import * as store from '../lib/store.js';
-import { refreshSessionMessage, renderDeleted, postTeams, postTeamsImage, discordApi } from '../lib/discord.js';
+import { refreshSessionMessage, renderDeleted, postTeams, postTeamsImage, postBoardImage, discordApi } from '../lib/discord.js';
 import { json, fail, readJson, requireAdmin, softly } from '../lib/http.js';
 
 const idOf = (request) => new URL(request.url).searchParams.get('id');
@@ -57,7 +58,8 @@ export async function POST(request) {
     if (!isPng) return fail('Ảnh không hợp lệ');
     if (png.length > 4 * 1024 * 1024) return fail('Ảnh quá lớn (tối đa 4MB)');
     try {
-      await postTeamsImage(await store.viewSession(s.id), png, { mention: params.get('mention') === '1' });
+      if (params.get('kind') === 'board') await postBoardImage(s, png, String(params.get('name') || '').slice(0, 60));
+      else await postTeamsImage(await store.viewSession(s.id), png, { mention: params.get('mention') === '1' });
       return json({ ok: true });
     } catch (err) {
       return fail(`Không gửi được lên Discord: ${err.message}`, 502);

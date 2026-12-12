@@ -25,6 +25,7 @@
       <nav class="tabs">
         <button data-tab="arrange" class="active">Xếp đội</button>
         <button data-tab="demo">Đội hình chính thức</button>
+        <button data-tab="saban">🗺️ Sa bàn</button>
         <button data-tab="players">Thành viên</button>
       </nav>
       <div class="spacer"></div>
@@ -73,6 +74,59 @@
         <div class="empty-icon">📭</div>
         <p>Chưa có đợt điểm danh nào.</p>
         <p class="muted">Gõ <code>/diemdanh mo</code> trong kênh Discord của bang để tạo.<br>Lần đầu dùng? Bấm <b>⚙️ Cài đặt</b> ở góc trên để hoàn tất kết nối với Discord.</p>
+      </div>
+    </section>
+
+    <section id="tab-saban" class="hidden">
+      <div class="bar">
+        <select id="sbBoard" title="Chọn phương án"></select>
+        <input id="sbName" maxlength="60" placeholder="Tên phương án">
+        <button id="sbNew" title="Tạo phương án mới">＋ Mới</button>
+        <button id="sbCopy" title="Nhân bản phương án này">⧉ Nhân bản</button>
+        <button id="sbDelete" class="ghost danger">Xóa</button>
+        <span id="sbSaveState" class="muted small-text"></span>
+        <div class="spacer"></div>
+        <button id="sbView3d" title="Góc nhìn nghiêng 3D">🎥 3D</button>
+        <button id="sbViewTop" title="Nhìn thẳng từ trên xuống">⬇️ Từ trên</button>
+        <label class="chk"><input type="checkbox" id="sbPlaces" checked> Tên địa điểm</label>
+        <button id="sbDownload" title="Tải ảnh sa bàn về máy">🖼️ Tải ảnh</button>
+        <button id="sbPost" class="primary" title="Gửi ảnh sa bàn vào kênh của đợt điểm danh đang chọn làm nguồn">Gửi lên Discord</button>
+      </div>
+      <div class="saban">
+        <aside class="sb-side-panel">
+          <div class="sb-box">
+            <div class="sb-h">Phe ta</div>
+            <div class="sb-row">
+              <button class="sb-side" data-our="blue" style="--side:#1592c4">🚩 Xanh</button>
+              <button class="sb-side" data-our="red" style="--side:#d9363e">🚩 Đỏ</button>
+            </div>
+          </div>
+          <div class="sb-box">
+            <div class="sb-h">Công cụ</div>
+            <div class="sb-row">
+              <button class="sb-tool" data-tool="move" title="Kéo cờ, xoay bản đồ">✋ Di chuyển</button>
+            </div>
+            <div class="sb-row">
+              <button class="sb-side" data-free="blue" draggable="true" data-hold="blue:" style="--side:#1592c4" title="Kéo thả hoặc bấm rồi chạm bản đồ">＋ Cờ xanh</button>
+              <button class="sb-side" data-free="red" draggable="true" data-hold="red:" style="--side:#d9363e" title="Kéo thả hoặc bấm rồi chạm bản đồ">＋ Cờ đỏ</button>
+            </div>
+            <div class="sb-row">
+              <button class="sb-tool" data-tool="arrow-blue" style="--side:#1592c4">➜ Mũi tên xanh</button>
+              <button class="sb-tool" data-tool="arrow-red" style="--side:#d9363e">➜ Mũi tên đỏ</button>
+            </div>
+            <button id="sbClear" class="ghost small">Gỡ hết cờ</button>
+          </div>
+          <div class="sb-box">
+            <div class="sb-h">Team của mình</div>
+            <select id="sbSource" title="Lấy danh sách team từ đâu"></select>
+            <div id="sbTeams" class="sb-teams"></div>
+          </div>
+        </aside>
+        <div class="sb-main">
+          <div id="sabanStage" class="sb-stage"></div>
+          <div class="sb-box sb-detail hidden" id="sbDetail"></div>
+          <div id="sbHint" class="hint sb-hint"></div>
+        </div>
       </div>
     </section>
 

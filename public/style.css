@@ -304,3 +304,47 @@ td .mp { font-size: 12px; padding: 2px 9px; border-radius: 999px; color: color-m
 .sync-ok { color: #15803d; font-weight: 600; }
 .sync-err { color: var(--red); }
 button.danger-fill { background: var(--red); border-color: var(--red); color: #fff; }
+
+/* ---------- sa bàn 3D ---------- */
+#sbName { width: 200px; }
+.saban { display: grid; grid-template-columns: 270px 1fr; gap: 12px; height: calc(100vh - 128px); min-height: 520px; }
+.sb-side-panel { display: flex; flex-direction: column; gap: 10px; overflow: auto; padding-right: 2px; }
+.sb-box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow); }
+.sb-h { font-weight: 700; font-size: 13px; }
+.sb-row { display: flex; gap: 6px; }
+.sb-row > button { flex: 1; }
+.sb-side, .sb-tool { --side: #64748b; border-left: 4px solid var(--side); font-weight: 600; }
+.sb-side.on, .sb-tool.on { background: color-mix(in srgb, var(--side) 16%, #fff); border-color: var(--side); }
+.sb-tool[data-tool=move].on { background: #fff4dc; border-color: #f59e0b; }
+.sb-teams { display: flex; flex-direction: column; gap: 4px; max-height: 38vh; overflow: auto; }
+.sb-group { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-top: 4px; }
+.sb-team { --side: #1592c4; display: grid; grid-template-columns: 20px 1fr auto auto; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); border-left: 4px solid var(--side); background: #fff; cursor: grab; user-select: none; font-size: 13px; }
+.sb-team:hover { border-color: var(--side); }
+.sb-team.on { background: color-mix(in srgb, var(--side) 14%, #fff); outline: 2px solid var(--side); }
+.sb-team.placed { opacity: .62; }
+.sb-tname { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-tmeta { font-size: 11px; color: var(--muted); }
+.sb-tcount { font-size: 11px; background: var(--panel2); border-radius: 999px; padding: 1px 7px; min-width: 22px; text-align: center; }
+.sb-team.placed .sb-tcount { background: #dcfce7; color: #15803d; font-weight: 700; }
+.sb-dhead { font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.sb-close { margin-left: auto; padding: 2px 8px; }
+.sb-detail { position: absolute; top: 12px; right: 12px; width: 250px; max-height: calc(100% - 70px); overflow: auto; z-index: 2; background: rgba(255,255,255,.95); }
+.sb-flag { width: 14px; height: 12px; background: var(--side); clip-path: polygon(0 0, 100% 15%, 80% 50%, 100% 85%, 0 100%); border-left: 2px solid #3a2a1a; }
+.sb-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.sb-field input, .sb-field select { color: var(--text); font-size: 14px; }
+.sb-members { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.sb-members li { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 6px; }
+.sb-members i { width: 10px; height: 10px; border-radius: 3px; }
+.sb-members .muted { font-size: 11px; }
+.sb-main { position: relative; min-width: 0; }
+.sb-stage { position: absolute; inset: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); background: #e8e2d4; }
+.sb-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.sb-hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 10px; width: max-content; max-width: calc(100% - 24px); margin: 0; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.88); box-shadow: var(--shadow); pointer-events: none; text-align: center; }
+.sb-hint:empty { display: none; }
+#sbPost:disabled { opacity: .45; }
+@media (max-width: 900px) {
+  .saban { grid-template-columns: 1fr; height: auto; }
+  .sb-main { height: 62vh; order: -1; }
+  .sb-detail { top: auto; bottom: 52px; right: 8px; width: min(250px, 70%); }
+}
+.sb-members li.muted { display: block; font-size: 12px; }
