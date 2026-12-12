@@ -54,6 +54,10 @@ const S = {
   showPlaces: true,
   saveTimer: null,
   running: false,
+  undo: [],          // ảnh chụp dữ liệu trước mỗi thao tác (Ctrl+Z)
+  redo: [],          // (Ctrl+Y)
+  snap: null,        // dữ liệu sau thao tác gần nhất
+  lastTag: null,
 };
 const flagObjs = new Map();
 const arrowObjs = new Map();
@@ -650,13 +654,64 @@ function setTool(tool) {
     : defaultHint();
 }
 
-const defaultHint = () => 'Kéo team hoặc cờ từ cột trái thả vào bản đồ · Kéo cờ để di chuyển · Chuột trái xoay, chuột phải kéo bản đồ, lăn chuột để zoom · Delete để xóa cờ đang chọn';
+const defaultHint = () => 'Kéo team hoặc cờ từ cột trái thả vào bản đồ · Kéo cờ để di chuyển · Chuột trái xoay, chuột phải kéo bản đồ, lăn chuột để zoom · Delete xóa cờ đang chọn · Ctrl+Z hoàn tác';
 
 // ---------------------------------------------------------------- lưu
-function changed() {
+// tag: các thay đổi liên tiếp cùng tag (VD gõ tên một lá cờ) gộp thành một bước hoàn tác
+function changed(tag = null) {
+  const now = JSON.stringify(S.board.data);
+  if (now !== S.snap) {
+    const merge = tag && tag === S.lastTag && Date.now() - S.lastAt < 1500;
+    if (!merge && S.snap != null) {
+      S.undo.push(S.snap);
+      if (S.undo.length > 100) S.undo.shift();
+    }
+    S.snap = now;
+    S.redo = [];
+    S.lastTag = tag;
+    S.lastAt = Date.now();
+    updateUndoButtons();
+  }
+  scheduleSave();
+}
+
+function scheduleSave() {
   ui.save.textContent = 'Đang lưu…';
   clearTimeout(S.saveTimer);
   S.saveTimer = setTimeout(save, 700);
+}
+
+// ---------------------------------------------------------------- hoàn tác / làm lại
+function resetHistory() {
+  S.undo = [];
+  S.redo = [];
+  S.snap = JSON.stringify(S.board.data);
+  S.lastTag = null;
+  updateUndoButtons();
+}
+
+function updateUndoButtons() {
+  const u = ui.root.querySelector('#sbUndo');
+  const r = ui.root.querySelector('#sbRedo');
+  if (u) u.disabled = !S.undo.length;
+  if (r) r.disabled = !S.redo.length;
+}
+
+async function stepHistory(back) {
+  if (!S.board || S.drag) return;
+  const from = back ? S.undo : S.redo;
+  const to = back ? S.redo : S.undo;
+  if (!from.length) { ctx.toast(back ? 'Không còn thao tác nào để hoàn tác' : 'Không còn thao tác nào để làm lại'); return; }
+  to.push(S.snap);
+  S.snap = from.pop();
+  S.lastTag = null;
+  const prevSource = S.board.data.source;
+  S.board.data = JSON.parse(S.snap);
+  if (S.board.data.source !== prevSource) { renderSourceSelect(); await loadTeams(); }
+  ui.root.querySelectorAll('[data-our]').forEach((b) => b.classList.toggle('on', b.dataset.our === S.board.data.our));
+  syncFlags(); syncArrows(); renderTeams(); renderDetail();
+  updateUndoButtons();
+  scheduleSave();
 }
 
 async function save() {
@@ -694,6 +749,7 @@ async function openBoard(id) {
   flushSave();
   S.board = await ctx.api('GET', `/api/board?id=${encodeURIComponent(id)}`);
   S.selected = null;
+  resetHistory();
   ui.name.value = S.board.name;
   ui.boardSel.value = S.board.id;
   ui.save.textContent = '';
@@ -806,7 +862,7 @@ function renderDetail() {
   const label = h('input', {
     name: 'label', value: f.label, maxlength: '30',
     placeholder: team ? teamTitle(team) : 'Tên cờ (VD: Địch đi rừng)',
-    oninput: (e) => { f.label = e.target.value; setFlagLabel(flagObjs.get(f.id), f); changed(); },
+    oninput: (e) => { f.label = e.target.value; setFlagLabel(flagObjs.get(f.id), f); changed(`label:${f.id}`); },
   });
   const sideBtns = ['blue', 'red'].map((sd) => h('button', {
     class: `sb-side ${f.side === sd ? 'on' : ''}`, style: `--side:${COLOR[sd].css}`,
@@ -923,6 +979,16 @@ function bindUi() {
     } catch (err) { ctx.toast(err.message, true); } finally { btn.disabled = false; }
   });
   document.addEventListener('keydown', (e) => { if (S.running && e.key === 'Escape') { setHolding(null); setTool('move'); } });
+  $r('#sbUndo').addEventListener('click', () => stepHistory(true));
+  $r('#sbRedo').addEventListener('click', () => stepHistory(false));
+  // Ctrl+Z hoàn tác · Ctrl+Y / Ctrl+Shift+Z làm lại (đang gõ trong ô chữ thì để trình duyệt tự xử lý)
+  document.addEventListener('keydown', (e) => {
+    if (!S.running || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); stepHistory(true); }
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); stepHistory(false); }
+  });
   setTool('move');
 }
 

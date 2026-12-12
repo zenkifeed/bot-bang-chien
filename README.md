@@ -14,7 +14,7 @@ Bot Discord điểm danh bang chiến + trang web xếp đội, chạy trên **V
 5. Tab **🗺️ Sa bàn**: bản đồ bang chiến dựng thành bàn cát 3D (tháp 2 phe, nhà chính, tên địa điểm) để bày chiến thuật:
    - Chọn **Phe ta** (Xanh/Đỏ) và nguồn team (**Đội hình chính thức** hoặc một đợt điểm danh). Kéo team ở cột trái thả vào bản đồ (hoặc bấm team rồi chạm bản đồ) để cắm cờ của team đó; cờ hiện tên team và số người, bấm vào cờ để xem danh sách thành viên.
    - **＋ Cờ xanh / ＋ Cờ đỏ** để cắm cờ tự do (VD vị trí địch), đặt tên tùy ý. **➜ Mũi tên** để vẽ hướng đi.
-   - Kéo cờ để di chuyển · chuột trái xoay bàn, chuột phải kéo, lăn chuột zoom · **🎥 3D / ⬇️ Từ trên** đổi góc nhìn · Delete xóa cờ đang chọn.
+   - Kéo cờ để di chuyển · chuột trái xoay bàn, chuột phải kéo, lăn chuột zoom · **🎥 3D / ⬇️ Từ trên** đổi góc nhìn · Delete xóa cờ đang chọn · **Ctrl+Z** hoàn tác, **Ctrl+Y** làm lại (hoặc nút ↶ ↷).
    - Lưu tự động; tạo nhiều **phương án** (＋ Mới, ⧉ Nhân bản). **🖼️ Tải ảnh** lưu ảnh sa bàn; **Gửi lên Discord** gửi ảnh vào kênh của đợt điểm danh đang chọn làm nguồn.
    - Đổi bản đồ: thay file `public/sa-ban.jpg`; vị trí tháp nằm ở đầu file `public/sa-ban.js` (tính theo pixel trên ảnh 950×531).
 
